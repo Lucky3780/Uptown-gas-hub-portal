@@ -84,44 +84,44 @@ router.post(
     const email = normalizeEmail(parsed.data.email);
     const passwordHash = await bcrypt.hash(parsed.data.password, 12);
     try {
-      const created = await db.transaction(async (tx) => {
-        const [user] = await tx
-          .insert(usersTable)
-          .values({
-            name: parsed.data.name.trim(),
-            email,
-            passwordHash,
-            phone,
-            role: "affiliate",
-            status: "pending",
-          })
-          .returning();
-
-        let affiliate: typeof affiliatesTable.$inferSelect | undefined;
-        for (let attempt = 0; attempt < 3; attempt += 1) {
-          try {
-            [affiliate] = await tx
-              .insert(affiliatesTable)
-              .values({ userId: user.id, referralCode: makeReferralCode() })
+      let created:
+        | { user: typeof usersTable.$inferSelect; affiliate: typeof affiliatesTable.$inferSelect }
+        | undefined;
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        try {
+          created = await db.transaction(async (tx) => {
+            const [user] = await tx
+              .insert(usersTable)
+              .values({
+                name: parsed.data.name.trim(),
+                email,
+                passwordHash,
+                phone,
+                role: "affiliate",
+                status: "pending",
+              })
               .returning();
-            break;
-          } catch (error) {
-            if (!isUniqueViolation(error) || attempt === 2) throw error;
-          }
+            const [affiliate] = await tx
+              .insert(affiliatesTable)
+              .values({ userId: user.id, referralCode: makeReferralCode(user.name) })
+              .returning();
+            await writeAudit(
+              null,
+              "affiliate.registered",
+              "affiliate",
+              affiliate.id,
+              null,
+              { userId: user.id, status: user.status },
+              tx,
+            );
+            return { user, affiliate };
+          });
+          break;
+        } catch (error) {
+          if (!isUniqueViolation(error) || attempt === 4) throw error;
         }
-        if (!affiliate) throw new Error("Could not assign a unique referral code.");
-
-        await writeAudit(
-          null,
-          "affiliate.registered",
-          "affiliate",
-          affiliate.id,
-          null,
-          { userId: user.id, status: user.status },
-          tx,
-        );
-        return { user, affiliate };
-      });
+      }
+      if (!created) throw new Error("Could not assign a unique referral code.");
 
       await createSession(created.user.id, req, res);
       const response = {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Switch, useLocation } from 'wouter';
-import { Activity, ArrowUpRight, BarChart3, Check, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Gauge, Home, LogOut, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
+import { Activity, ArrowUpRight, BarChart3, Check, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Eye, EyeOff, Gauge, Home, LogOut, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   getGetAdminSettingsQueryKey, getGetCsrfTokenQueryKey, getGetCurrentUserQueryKey, getGetDashboardQueryKey,
@@ -62,36 +62,63 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
     </aside>
     <header className="mobile-head"><div className="brand" style={{ padding: 0 }}><img className="brand-logo" src={brandLogo} alt="" width="40" height="40" /> Uptown Gas Hub</div><button aria-label="Sign out" className="nav-item" onClick={doLogout}><LogOut size={17} /></button></header>
     <nav className="mobile-nav">{links.map(({ href, label, icon: Icon }) => <Link href={href} key={href} className={`nav-item ${path === href ? 'active' : ''}`}><Icon size={15} />{label}</Link>)}</nav>
-    <main className="main"><div className="row no-print" style={{ marginBottom: 20, justifyContent: 'flex-end' }}><div className="subtle"><ShieldCheck size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />Secure partner workspace</div></div>{children}</main>
+    <main className="main"><div className="row no-print" style={{ marginBottom: 20, justifyContent: 'flex-end' }}><HowItWorksButton /><div className="subtle"><ShieldCheck size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />Secure partner workspace</div></div>{children}</main>
   </div>;
 }
 
-function AuthFrame({ children, intro = 'Better energy, closer to home.' }: { children: React.ReactNode; intro?: string }) {
-  return <div className="auth-frame">
+function AuthFrame({ children, intro = 'Better energy, closer to home.', showHelp = true }: { children: React.ReactNode; intro?: string; showHelp?: boolean }) {
+  return <div className="auth-page"><div className="auth-frame">
     <section className="auth-aside">
       <div className="brand" style={{ padding: 0 }}><img className="brand-logo" src={brandLogo} alt="" width="52" height="52" /> UPTOWN GAS HUB</div>
       <div className="auth-copy"><div className="eyebrow" style={{ color: '#b7c8e3' }}>LOCAL PARTNERS. REAL IMPACT.</div><h1 className="display" style={{ fontSize: 'clamp(34px,5.5vw,64px)', lineHeight: 1.03, margin: '17px 0', maxWidth: 570 }}>{intro}</h1><p style={{ color: '#c4d1e7', maxWidth: 400, lineHeight: 1.7 }}>Earn for connecting your neighbours with reliable LPG refills. Track every sale, commission and payout in one place.</p></div>
-      <div className="subtle auth-footer" style={{ color: '#b7c8e3' }}>Uptown Gas Hub · Kenya</div>
     </section>
-    <section className="auth-form-panel"><div className="auth-form-inner">{children}</div></section>
-  </div>;
+    <section className="auth-form-panel">{showHelp && <div className="auth-help"><HowItWorksButton /></div>}<div className="auth-form-inner">{children}</div></section>
+  </div></div>;
 }
 function Login() {
   const [location, setLocation] = useLocation(); const login = useLoginUser(); const [error, setError] = useState('');
-  return <AuthFrame><div className="eyebrow">PARTNER PORTAL</div><h1 className="page-title" style={{ marginBottom: 8 }}>Welcome back</h1><p className="muted" style={{ marginBottom: 26 }}>Sign in to manage your neighborhood referrals.</p>
+  return <AuthFrame showHelp={false}><div className="eyebrow">PARTNER PORTAL</div><h1 className="page-title" style={{ marginBottom: 8 }}>Welcome back</h1><p className="muted" style={{ marginBottom: 26 }}>Sign in to manage your neighborhood referrals.</p>
     {error && <div className="pill rejected" role="alert" style={{ marginBottom: 15, fontSize: 12 }}>{error}</div>}
     <form className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); setError(''); login.mutate({ data: { email: String(f.get('email')), password: String(f.get('password')) } }, { onSuccess: () => setLocation('/dashboard'), onError: err => setError(errorText(err)) }); }}>
-      <Field name="email" type="email" label="Email address" required autoComplete="email" data-testid="input-email" /><Field name="password" type="password" label="Password" required autoComplete="current-password" data-testid="input-password" />
+      <Field name="email" type="email" label="Email address" required autoComplete="email" data-testid="input-email" /><PasswordField name="password" label="Password" required autoComplete="current-password" data-testid="input-password" />
       <Link href="/forgot-password" className="subtle" style={{ justifySelf: 'end', color: 'hsl(var(--primary))', textDecoration: 'none' }}>Forgot password?</Link><Button type="submit" disabled={login.isPending}>{login.isPending ? 'Signing in…' : 'Sign in'} <ChevronRight size={16} /></Button>
     </form><div className="divider" /><p className="muted" style={{ textAlign: 'center' }}>New to the partner network? <Link href="/register" style={{ color: 'hsl(var(--primary))', fontWeight: 700 }}>Apply to join</Link></p>
   </AuthFrame>;
+}
+function HowItWorksButton() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [open]);
+  return <>
+    <Button className="secondary" onClick={() => setOpen(true)}><CircleHelp size={15} />How it works</Button>
+    {open && <div className="help-backdrop" onClick={() => setOpen(false)}><section className="card help-dialog" role="dialog" aria-modal="true" aria-labelledby="how-it-works-title" onClick={event => event.stopPropagation()}>
+      <div className="section-head"><h2 id="how-it-works-title">How the partner portal works</h2><button className="btn ghost" aria-label="Close" onClick={() => setOpen(false)}><X size={16} /></button></div>
+      <ol className="help-steps">
+        <li><strong>Apply to join</strong><span>Register with your name and contact details. Uptown reviews your application.</span></li>
+        <li><strong>Get your personal code</strong><span>Your short first-name code is ready to share once your account is approved.</span></li>
+        <li><strong>Refer a customer</strong><span>Share your referral link or code when a neighbour orders a gas refill.</span></li>
+        <li><strong>Track progress</strong><span>Approved refills count toward your tier and commission. Pending refills are not counted yet.</span></li>
+        <li><strong>Request your payout</strong><span>Follow your earnings and submit a payout request when you meet the minimum.</span></li>
+      </ol>
+      <p className="muted help-status"><strong>Status guide:</strong> Pending means awaiting review; approved refills qualify for earnings; voided refills do not.</p>
+      <Button onClick={() => setOpen(false)}>Got it</Button>
+    </section></div>}
+  </>;
+}
+function PasswordField({ label, ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string }) {
+  const [visible, setVisible] = useState(false);
+  return <label className="password-field">{label}<div className="password-input"><input className="input" {...props} type={visible ? 'text' : 'password'} /><button className="password-toggle" type="button" onClick={() => setVisible(value => !value)} aria-label={visible ? 'Hide password' : 'Show password'} aria-pressed={visible}>{visible ? <EyeOff size={17} /> : <Eye size={17} />}</button></div></label>;
 }
 function Register() {
   const [loc, setLoc] = useLocation(); const register = useRegisterAffiliate(); const [notice, setNotice] = useState('');
   return <AuthFrame intro="Bring reliable refills to your corner."><div className="eyebrow">BECOME A PARTNER</div><h1 className="page-title">Your neighbourhood, your network.</h1><p className="muted" style={{ marginBottom: 22 }}>Apply in a few minutes. Our team reviews every new account.</p>
     {notice && <div className="card" style={{ marginBottom: 14, color: 'hsl(var(--primary))' }}>{notice}</div>}
-    <form className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); register.mutate({ data: { name: String(f.get('name')), email: String(f.get('email')), phone: String(f.get('phone')), password: String(f.get('password')) } }, { onSuccess: () => setNotice('Application received. You can sign in once an administrator approves your account.'), onError: err => setNotice(errorText(err)) }); }}>
-      <Field name="name" label="Full name" autoComplete="name" required minLength={2} /><Field name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="+254 7…" required minLength={9} /><Field name="email" label="Email address" type="email" autoComplete="email" required /><Field name="password" label="Create password" type="password" autoComplete="new-password" minLength={10} required /><Button disabled={register.isPending}>{register.isPending ? 'Sending application…' : 'Submit application'} <ChevronRight size={16} /></Button>
+    <form className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const password = String(f.get('password')); if (password !== f.get('confirmPassword')) { setNotice('Your passwords do not match. Please check and try again.'); return; } setNotice(''); register.mutate({ data: { name: String(f.get('name')), email: String(f.get('email')), phone: String(f.get('phone')), password } }, { onSuccess: () => setNotice('Application received. You can sign in once an administrator approves your account.'), onError: err => setNotice(errorText(err)) }); }}>
+      <Field name="name" label="Full name" autoComplete="name" required minLength={2} /><Field name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="+254 7…" required minLength={9} /><Field name="email" label="Email address" type="email" autoComplete="email" required /><PasswordField name="password" label="Create password" autoComplete="new-password" minLength={10} required /><PasswordField name="confirmPassword" label="Confirm password" autoComplete="new-password" minLength={10} required /><Button disabled={register.isPending}>{register.isPending ? 'Sending application…' : 'Submit application'} <ChevronRight size={16} /></Button>
     </form><p className="muted" style={{ marginTop: 20, textAlign: 'center' }}>Already a partner? <Link href="/login" style={{ color: 'hsl(var(--primary))' }}>Sign in</Link></p></AuthFrame>;
 }
 function ForgotPassword() {
@@ -126,7 +153,7 @@ function DashboardPage({ user }: { user: PortalUser }) {
   const leaders = [...(leaderboard.data || d.leaderboard)].slice(0, 5);
   return <div className="stack animate-in"><PageTitle label={admin ? 'OPERATIONS DESK' : `GOOD TO SEE YOU, ${d.account.name.split(' ')[0].toUpperCase()}`} title={admin ? 'Today at Uptown' : 'Your partner hub'} trailing={admin && <Button className="secondary" onClick={() => { /* export is available from the sales workspace */ window.location.assign('/sales'); }}><Download size={15} /> Sales workspace</Button>} />
     {admin ? <div className="grid-stats"><Metric label="New applications" value={String(d.admin?.pendingAffiliates || 0)} foot="Awaiting your review" icon={Users} /><Metric label="Refills to review" value={String(d.admin?.pendingRefills || 0)} foot="Pending approval" icon={Activity} /><Metric label="Payouts to review" value={String(d.admin?.pendingPayouts || 0)} foot="Partner requests" icon={Wallet} /><Metric label="Revenue this month" value={currency(d.admin?.monthRevenueKES)} foot={`${currency(d.admin?.monthCommissionKES)} in commissions`} icon={BarChart3} /></div>
-      : <><ReferralCard code={d.account.referralCode} baseUrl={base} /><div className="grid-stats"><Metric label="Approved refills" value={String(stats.refillCount)} foot="All-time partner total" icon={Activity} /><Metric label="Neighbourhood sales" value={currency(stats.revenueKES)} foot="From approved refills" icon={BarChart3} /><Metric label="Commission earned" value={currency(stats.commissionKES)} foot="Approved refill earnings" icon={ArrowUpRight} /><Metric label="Available to withdraw" value={currency(stats.availableKES)} foot={`Minimum payout ${currency(stats.minimumPayoutKES)}`} icon={Wallet} /></div><div className="card"><div className="section-head"><h2>Your next milestone</h2><span className="pill approved">{stats.currentTier || 'Starter'} tier</span></div><p className="muted">{stats.nextTier ? `Keep the momentum going toward ${stats.nextTier}.` : 'You are at the highest available tier.'}</p><div className="progress"><i style={{ width: `${Math.max(0, Math.min(100, stats.tierProgress || 0))}%` }} /></div><div className="row subtle" style={{ marginTop: 9 }}><span>Current progress</span><strong>{Math.round(stats.tierProgress || 0)}%</strong></div></div></>}
+      : <><ReferralCard code={d.account.referralCode} baseUrl={base} /><div className="grid-stats"><Metric label="Approved refills" value={String(stats.refillCount)} foot="All-time partner total" icon={Activity} /><Metric label="Neighbourhood sales" value={currency(stats.revenueKES)} foot="From approved refills" icon={BarChart3} /><Metric label="Commission earned" value={currency(stats.commissionKES)} foot="Approved refill earnings" icon={ArrowUpRight} /><Metric label="Available to withdraw" value={currency(stats.availableKES)} foot={`Minimum payout ${currency(stats.minimumPayoutKES)}`} icon={Wallet} /></div><div className="card"><div className="section-head"><h2>Your next milestone</h2><span className="pill approved">{stats.currentTier || 'Starter'} tier</span></div><p className="muted">{stats.nextTier ? `Keep the momentum going toward ${stats.nextTier}.` : 'You are at the highest available tier.'}</p><div className="progress"><i style={{ width: `${Math.max(0, Math.min(100, stats.tierProgress || 0))}%` }} /></div><div className="row subtle" style={{ marginTop: 9 }}><span>{stats.nextTier ? `Approved refills toward ${stats.nextTier}` : 'Top tier progress'}</span><strong>{Math.round(stats.tierProgress || 0)}%</strong></div><p className="subtle" style={{ margin: '8px 0 0' }}>Approved refills and their sales value determine your tier; pending refills wait for review.</p></div></>}
     <div className="grid-stats" style={{ gridTemplateColumns: 'minmax(0,1.4fr) minmax(260px,.8fr)' }}>
       <section className="card"><div className="section-head"><h2>{admin ? 'Latest refill activity' : 'Recent refills'}</h2><Link href="/sales" className="subtle" style={{ color: 'hsl(var(--primary))' }}>View all →</Link></div>{d.recentRefills.length ? <RefillTable rows={d.recentRefills.slice(0, 5)} /> : <Empty title="Your story starts here" text="Once a refill is submitted and approved, it will appear here." />}</section>
       <section className="card"><div className="section-head"><h2>Partner leaderboard</h2><select value={period} onChange={e => setPeriod(e.target.value as typeof period)} style={{ width: 'auto', fontSize: 11 }}><option value="week">This week</option><option value="month">This month</option><option value="all_time">All time</option></select></div>{leaderboard.isLoading ? <div className="skeleton" /> : <div className="stack" style={{ gap: 8 }}>{leaders.map((l, i) => <div key={l.affiliateId} className="row" style={{ padding: '8px 0', borderBottom: '1px solid hsl(var(--border))' }}><div className="row" style={{ justifyContent: 'flex-start' }}><strong className="display" style={{ color: i === 0 ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))', width: 24 }}>0{l.rank}</strong><span><strong style={{ fontSize: 13 }}>{l.name}</strong><div className="subtle">{l.tierName}</div></span></div><strong>{l.refillCount} refills</strong></div>)}</div>}<Link href="/leaderboard" className="btn ghost" style={{ width: '100%', textDecoration: 'none', marginTop: 14 }}>See full rankings</Link></section>

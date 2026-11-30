@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { NodePgTransaction } from "drizzle-orm/node-postgres";
 import { db, auditLogsTable, affiliatesTable, notificationsTable, portalSettingsTable, usersTable } from "@workspace/db";
@@ -19,9 +19,11 @@ export function normalizeKenyanPhone(phone: string): string | null {
   return /^254[17]\d{8}$/.test(normalized) ? normalized : null;
 }
 
-export function makeReferralCode(): string {
-  const random = randomBytes(6).toString("hex").toUpperCase();
-  return `UGH${random}`;
+export function makeReferralCode(name: string): string {
+  const firstName = name.trim().split(/\s+/)[0]?.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase() || "PARTNER";
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const suffix = Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join("");
+  return `${firstName}${suffix}`;
 }
 
 type Transaction = NodePgTransaction<typeof schema, any>;
