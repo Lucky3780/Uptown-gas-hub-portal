@@ -56,13 +56,19 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
   const links = user.role === 'admin' ? adminLinks : affiliateLinks;
   const doLogout = () => logout.mutate(undefined, { onSuccess: () => { query.clear(); setPath('/login'); }, onError: e => notify(errorText(e)) });
   return <div className="shell">
-    <aside className="side"><div className="brand"><img className="brand-logo" src={brandLogo} alt="" width="52" height="52" /><span>uptown<br /><span style={{ fontSize: 10, letterSpacing: '.12em', opacity: .72 }}>GAS HUB</span></span></div>
-      <div><div className="nav-label">Workspace</div><nav className="nav-group">{links.map(({ href, label, icon: Icon }) => <Link href={href} key={href} className={`nav-item ${path === href ? 'active' : ''}`}><Icon size={17} />{label}</Link>)}</nav></div>
-      <div style={{ marginTop: 'auto' }}><div className="nav-label">Signed in as</div><div style={{ padding: '7px 12px 16px', fontWeight: 600, fontSize: 13 }}>{user.name}<div style={{ color: '#aab9d2', fontSize: 11, marginTop: 3 }}>{user.role === 'admin' ? 'Operations admin' : `${user.status} partner`}</div></div><button className="nav-item" onClick={doLogout}><LogOut size={16} /> Sign out</button></div>
-    </aside>
-    <header className="mobile-head"><div className="brand" style={{ padding: 0 }}><img className="brand-logo" src={brandLogo} alt="" width="40" height="40" /> Uptown Gas Hub</div><button aria-label="Sign out" className="nav-item" onClick={doLogout}><LogOut size={17} /></button></header>
-    <nav className="mobile-nav">{links.map(({ href, label, icon: Icon }) => <Link href={href} key={href} className={`nav-item ${path === href ? 'active' : ''}`}><Icon size={15} />{label}</Link>)}</nav>
-    <main className="main"><div className="row no-print" style={{ marginBottom: 20, justifyContent: 'flex-end' }}><HowItWorksButton /><div className="subtle"><ShieldCheck size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />Secure partner workspace</div></div>{children}</main>
+    <header className="top">
+      <div className="brand"><div className="mark">UGH</div><div><strong>UPTOWN GAS HUB</strong><small>Campus Affiliate Network</small></div></div>
+      <div className="top-actions">
+        <span className="top-identity"><strong>{user.name}</strong><small>{user.role === 'admin' ? 'Operations admin' : `${user.status} partner`}</small></span>
+        <HowItWorksButton />
+        <button className="top-signout" onClick={doLogout}><LogOut size={16} /> Sign out</button>
+      </div>
+    </header>
+    <main className="main">
+      <nav className="tabs no-print">{links.map(({ href, label, icon: Icon }) => <Link href={href} key={href} className={`nav-item ${path === href ? 'active' : ''}`}><Icon size={16} />{label}</Link>)}</nav>
+      {children}
+      <footer className="portal-footer">Uptown Gas Hub · Gas at your doorstep 🚀 · 0717189070</footer>
+    </main>
   </div>;
 }
 
@@ -137,6 +143,10 @@ function ReferralCard({ code, baseUrl }: { code: string | null; baseUrl?: string
   return <div className="hero-panel"><div className="row" style={{ position: 'relative', zIndex: 1, alignItems: 'center' }}><div style={{ flex: 1 }}><div className="eyebrow" style={{ color: '#c0cfea' }}>YOUR PERSONAL REFERRAL</div><h2 className="display" style={{ margin: '10px 0 7px' }}>Every refill starts with a neighbour.</h2><p>Share your link. Approved refills earn your commission.</p><div className="row" style={{ justifyContent: 'flex-start', gap: 20, marginTop: 22, flexWrap: 'wrap' }}><div><div className="subtle" style={{ color: '#c4d1e7' }}>Your partner code</div><div className="referral-code">{code || 'Pending approval'}</div></div><div className="row no-print" style={{ gap: 8 }}><Button className="secondary" disabled={!code} onClick={copy}>{copied ? <Check size={15} /> : <Clipboard size={15} />}{copied ? 'Copied' : 'Copy link'}</Button><Button className="ghost" style={{ color: 'white', borderColor: '#6f83a5' }} onClick={() => window.print()}><QrCode size={15} /> Print share card</Button></div></div>{url && <div className="subtle" style={{ marginTop: 12, color: '#cbd8ed', wordBreak: 'break-all' }}>{url}</div>}</div>{code && <div className="qr-print" style={{ background: '#fff', padding: 7, borderRadius: 11, flexShrink: 0 }}><QrCode value={url} /><div style={{ color: '#152441', fontSize: 9, fontWeight: 700, textAlign: 'center', marginTop: 3 }}>{code}</div></div>}</div></div>;
 }
 function Metric({ label, value, foot, icon: Icon }: { label: string; value: string; foot?: string; icon: typeof Activity }) { return <div className="card stat-card"><div className="row"><span className="eyebrow">{label}</span><Icon size={17} color="hsl(var(--primary))" /></div><div className="stat-value">{value}</div><div className="subtle">{foot}</div></div>; }
+function ProgressPanel({ title, count, target, note }: { title: string; count: number; target: number; note?: string }) {
+  const percent = target > 0 ? Math.max(0, Math.min(100, Math.round((count / target) * 100))) : 0;
+  return <section className="card"><div className="row"><h2>{title}</h2><strong className="display">{percent}%</strong></div><div className="progress"><i style={{ width: `${percent}%` }} /></div><p className="muted small" style={{ marginTop: 10 }}>{count} of {target} approved refills this month · {Math.max(0, target - count)} remaining</p>{note && <p className="subtle" style={{ marginTop: 6 }}>{note}</p>}</section>;
+}
 function QrCode({ value, size: iconSize }: { value?: string; size?: number }) {
   if (!value) return <QrIcon size={iconSize || 15} />;
   return <QRCodeSVG value={value} size={iconSize || 112} level="M" includeMargin title="QR code for your referral link" fgColor="#152441" bgColor="#ffffff" />;
@@ -151,10 +161,37 @@ function DashboardPage({ user }: { user: PortalUser }) {
   if (dash.isLoading) return <Loading />; if (dash.isError || !dash.data) return <Failure message={errorText(dash.error)} retry={() => dash.refetch()} />;
   const d = dash.data; const admin = user.role === 'admin'; const stats = d.stats; const base = settings.data?.referralBaseUrl;
   const leaders = [...(leaderboard.data || d.leaderboard)].slice(0, 5);
-  return <div className="stack animate-in"><PageTitle label={admin ? 'OPERATIONS DESK' : `GOOD TO SEE YOU, ${d.account.name.split(' ')[0].toUpperCase()}`} title={admin ? 'Today at Uptown' : 'Your partner hub'} trailing={admin && <Button className="secondary" onClick={() => { /* export is available from the sales workspace */ window.location.assign('/sales'); }}><Download size={15} /> Sales workspace</Button>} />
-    {admin ? <div className="grid-stats"><Metric label="New applications" value={String(d.admin?.pendingAffiliates || 0)} foot="Awaiting your review" icon={Users} /><Metric label="Refills to review" value={String(d.admin?.pendingRefills || 0)} foot="Pending approval" icon={Activity} /><Metric label="Payouts to review" value={String(d.admin?.pendingPayouts || 0)} foot="Partner requests" icon={Wallet} /><Metric label="Revenue this month" value={currency(d.admin?.monthRevenueKES)} foot={`${currency(d.admin?.monthCommissionKES)} in commissions`} icon={BarChart3} /></div>
-      : <><ReferralCard code={d.account.referralCode} baseUrl={base} /><div className="grid-stats"><Metric label="Approved refills" value={String(stats.refillCount)} foot="All-time partner total" icon={Activity} /><Metric label="Neighbourhood sales" value={currency(stats.revenueKES)} foot="From approved refills" icon={BarChart3} /><Metric label="Commission earned" value={currency(stats.commissionKES)} foot="Approved refill earnings" icon={ArrowUpRight} /><Metric label="Available to withdraw" value={currency(stats.availableKES)} foot={`Minimum payout ${currency(stats.minimumPayoutKES)}`} icon={Wallet} /></div><div className="card"><div className="section-head"><h2>Your next milestone</h2><span className="pill approved">{stats.currentTier || 'Starter'} tier</span></div><p className="muted">{stats.nextTier ? `Keep the momentum going toward ${stats.nextTier}.` : 'You are at the highest available tier.'}</p><div className="progress"><i style={{ width: `${Math.max(0, Math.min(100, stats.tierProgress || 0))}%` }} /></div><div className="row subtle" style={{ marginTop: 9 }}><span>{stats.nextTier ? `Approved refills toward ${stats.nextTier}` : 'Top tier progress'}</span><strong>{Math.round(stats.tierProgress || 0)}%</strong></div><p className="subtle" style={{ margin: '8px 0 0' }}>Approved refills and their sales value determine your tier; pending refills wait for review.</p></div></>}
-    <div className="grid-stats" style={{ gridTemplateColumns: 'minmax(0,1.4fr) minmax(260px,.8fr)' }}>
+  const monthCount = stats.monthRefillCount || 0; const monthTarget = stats.monthlyTargetRefills || 300;
+  const canCapture = admin || user.status === 'approved';
+  return <div className="stack animate-in">
+    <section className="hero no-print">
+      <div>
+        <div className="eyebrow" style={{ color: '#c0cfea' }}>{admin ? 'OPERATIONS DESK' : `GOOD TO SEE YOU, ${d.account.name.split(' ')[0].toUpperCase()}`}</div>
+        <h1>{admin ? 'Admin Management Dashboard' : 'Your partner hub'}</h1>
+        <p>Connect. Refer. Earn. Grow with Uptown Gas Hub.</p>
+      </div>
+      <div className="goal">
+        <small>BUSINESS DAILY TARGET</small>
+        <b>10 refills</b>
+        <small>{monthTarget} refills / month target</small>
+      </div>
+    </section>
+    <div className="row no-print hero-actions">
+      <span className="muted">{admin ? 'Monthly performance and affiliate activity' : 'Track your referrals, tier and payouts in one place.'}</span>
+      <div className="row">{admin && <Button className="secondary" onClick={() => window.location.assign('/sales')}><Download size={15} /> Sales workspace</Button>}{canCapture && <Button className="orange" onClick={() => setRefillOpen(true)}><Plus size={16} /> Record refill</Button>}</div>
+    </div>
+    {admin ? <>
+      <div className="grid-stats"><Metric label="New applications" value={String(d.admin?.pendingAffiliates || 0)} foot="Awaiting your review" icon={Users} /><Metric label="Refills to review" value={String(d.admin?.pendingRefills || 0)} foot="Pending approval" icon={Activity} /><Metric label="Payouts to review" value={String(d.admin?.pendingPayouts || 0)} foot="Partner requests" icon={Wallet} /><Metric label="Revenue this month" value={currency(d.admin?.monthRevenueKES)} foot={`${currency(d.admin?.monthCommissionKES)} in commissions`} icon={BarChart3} /></div>
+      <ProgressPanel title="Monthly target progress" count={monthCount} target={monthTarget} note="Approved refills recorded across the network this calendar month." />
+    </> : <>
+      <ReferralCard code={d.account.referralCode} baseUrl={base} />
+      <div className="grid-stats"><Metric label="Approved refills" value={String(stats.refillCount)} foot="All-time partner total" icon={Activity} /><Metric label="Neighbourhood sales" value={currency(stats.revenueKES)} foot="From approved refills" icon={BarChart3} /><Metric label="Commission earned" value={currency(stats.commissionKES)} foot="Approved refill earnings" icon={ArrowUpRight} /><Metric label="Available to withdraw" value={currency(stats.availableKES)} foot={`Minimum payout ${currency(stats.minimumPayoutKES)}`} icon={Wallet} /></div>
+      <div className="layout">
+        <ProgressPanel title="Invite progress" count={monthCount} target={monthTarget} note="Every approved refill using your code moves this progress line forward." />
+        <section className="card"><div className="section-head"><h2>Your next milestone</h2><span className="pill approved">{stats.currentTier || 'Starter'} tier</span></div><p className="muted">{stats.nextTier ? `Keep the momentum going toward ${stats.nextTier}.` : 'You are at the highest available tier.'}</p><div className="progress"><i style={{ width: `${Math.max(0, Math.min(100, stats.tierProgress || 0))}%` }} /></div><div className="row subtle" style={{ marginTop: 9 }}><span>{stats.nextTier ? `Approved refills toward ${stats.nextTier}` : 'Top tier progress'}</span><strong>{Math.round(stats.tierProgress || 0)}%</strong></div><p className="subtle" style={{ margin: '8px 0 0' }}>Approved refills and their sales value determine your tier; pending refills wait for review.</p></section>
+      </div>
+    </>}
+    <div className="layout">
       <section className="card"><div className="section-head"><h2>{admin ? 'Latest refill activity' : 'Recent refills'}</h2><Link href="/sales" className="subtle" style={{ color: 'hsl(var(--primary))' }}>View all →</Link></div>{d.recentRefills.length ? <RefillTable rows={d.recentRefills.slice(0, 5)} /> : <Empty title="Your story starts here" text="Once a refill is submitted and approved, it will appear here." />}</section>
       <section className="card"><div className="section-head"><h2>Partner leaderboard</h2><select value={period} onChange={e => setPeriod(e.target.value as typeof period)} style={{ width: 'auto', fontSize: 11 }}><option value="week">This week</option><option value="month">This month</option><option value="all_time">All time</option></select></div>{leaderboard.isLoading ? <div className="skeleton" /> : <div className="stack" style={{ gap: 8 }}>{leaders.map((l, i) => <div key={l.affiliateId} className="row" style={{ padding: '8px 0', borderBottom: '1px solid hsl(var(--border))' }}><div className="row" style={{ justifyContent: 'flex-start' }}><strong className="display" style={{ color: i === 0 ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))', width: 24 }}>0{l.rank}</strong><span><strong style={{ fontSize: 13 }}>{l.name}</strong><div className="subtle">{l.tierName}</div></span></div><strong>{l.refillCount} refills</strong></div>)}</div>}<Link href="/leaderboard" className="btn ghost" style={{ width: '100%', textDecoration: 'none', marginTop: 14 }}>See full rankings</Link></section>
     </div>

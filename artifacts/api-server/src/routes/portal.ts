@@ -3,6 +3,7 @@ import {
   and,
   asc,
   count,
+  countDistinct,
   desc,
   eq,
   gte,
@@ -49,6 +50,8 @@ import {
 } from "../lib/portal";
 
 const router: IRouter = Router();
+
+const MONTHLY_REFILL_TARGET = 300;
 
 const currentNairobiDate = (date = new Date()): string =>
   new Intl.DateTimeFormat("en-CA", {
@@ -311,6 +314,7 @@ router.get("/dashboard", requireAuth, async (req, res): Promise<void> => {
     const start = monthStart();
     const [month] = await db
       .select({
+        refills: countDistinct(refillsTable.id),
         revenue: sum(refillsTable.amountKES),
         commission: sum(commissionsTable.amountKES),
       })
@@ -333,6 +337,8 @@ router.get("/dashboard", requireAuth, async (req, res): Promise<void> => {
         commissionKES: 0,
         availableKES: 0,
         pendingPayoutKES: 0,
+        monthRefillCount: Number(month?.refills ?? 0),
+        monthlyTargetRefills: MONTHLY_REFILL_TARGET,
         currentTier: "Administrator",
         nextTier: null,
         tierProgress: 100,
@@ -362,6 +368,8 @@ router.get("/dashboard", requireAuth, async (req, res): Promise<void> => {
           commissionKES: 0,
           availableKES: 0,
           pendingPayoutKES: 0,
+          monthRefillCount: 0,
+          monthlyTargetRefills: MONTHLY_REFILL_TARGET,
           currentTier: account.status === "pending" ? "Pending approval" : "—",
           nextTier: null,
           tierProgress: 0,
@@ -378,6 +386,7 @@ router.get("/dashboard", requireAuth, async (req, res): Promise<void> => {
   const [sales] = await db
     .select({
       refillCount: count(refillsTable.id),
+      monthRefillCount: sql<number>`count(*) filter (where ${refillsTable.refillDate} >= ${monthStart()})::int`,
       revenueKES: sum(refillsTable.amountKES),
     })
     .from(refillsTable)
@@ -425,6 +434,8 @@ router.get("/dashboard", requireAuth, async (req, res): Promise<void> => {
       commissionKES: Number(commissionTotals?.commissionKES ?? 0),
       availableKES: Number(available?.value ?? 0),
       pendingPayoutKES: Number(pending?.value ?? 0),
+      monthRefillCount: Number(sales?.monthRefillCount ?? 0),
+      monthlyTargetRefills: MONTHLY_REFILL_TARGET,
       currentTier: tier.currentTier?.name ?? "Starter",
       nextTier: tier.nextTier?.name ?? null,
       tierProgress: tier.progress,

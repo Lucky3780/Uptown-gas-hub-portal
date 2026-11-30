@@ -653,6 +653,10 @@ components:
           type: integer
         pendingPayoutKES:
           type: integer
+        monthRefillCount:
+          type: integer
+        monthlyTargetRefills:
+          type: integer
         currentTier:
           type: string
         nextTier:
@@ -661,7 +665,7 @@ components:
           type: number
         minimumPayoutKES:
           type: integer
-      required: [refillCount, revenueKES, commissionKES, availableKES, pendingPayoutKES, currentTier, nextTier, tierProgress, minimumPayoutKES]
+      required: [refillCount, revenueKES, commissionKES, availableKES, pendingPayoutKES, monthRefillCount, monthlyTargetRefills, currentTier, nextTier, tierProgress, minimumPayoutKES]
     AdminDashboardStats:
       type: object
       properties:

@@ -12,6 +12,8 @@ export interface DashboardStats {
   commissionKES: number;
   availableKES: number;
   pendingPayoutKES: number;
+  monthRefillCount: number;
+  monthlyTargetRefills: number;
   currentTier: string;
   /** @nullable */
   nextTier: string | null;

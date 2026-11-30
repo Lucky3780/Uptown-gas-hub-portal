@@ -21,8 +21,7 @@ export function normalizeKenyanPhone(phone: string): string | null {
 
 export function makeReferralCode(name: string): string {
   const firstName = name.trim().split(/\s+/)[0]?.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase() || "PARTNER";
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  const suffix = Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join("");
+  const suffix = randomInt(0, 10_000).toString().padStart(4, "0");
   return `${firstName}${suffix}`;
 }
 

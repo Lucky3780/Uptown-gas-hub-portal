@@ -164,6 +164,8 @@ export const GetDashboardResponse = zod.object({
   "commissionKES": zod.int(),
   "availableKES": zod.int(),
   "pendingPayoutKES": zod.int(),
+  "monthRefillCount": zod.int(),
+  "monthlyTargetRefills": zod.int(),
   "currentTier": zod.string(),
   "nextTier": zod.string().nullable(),
   "tierProgress": zod.number(),
