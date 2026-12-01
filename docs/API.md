@@ -24,21 +24,17 @@ pnpm run --filter @workspace/api-spec codegen
 | `/api/commissions` | Affiliate commission ledger |
 | `/api/leaderboard` | Weekly, monthly, or all-time partner rankings |
 | `/api/payouts` | Affiliate payout history and requests |
-| `/api/notifications` | Earning, sale, and payout notification history with linked-phone delivery status |
+| `/api/notifications` | Affiliate notification history |
 | `/api/admin/affiliates` | List and review affiliate applications |
 | `/api/admin/sales` | List refills for administrator review |
 | `/api/admin/tiers` | Configure commission tiers |
 | `/api/admin/payouts` | Review, approve, reject, and record completed manual payouts |
-| `/api/admin/notifications` | Review WhatsApp delivery status; retry automatic sends or open manual links |
+| `/api/admin/notifications` | Work through the WhatsApp follow-up queue |
 | `/api/admin/settings` | Minimum payout, referral URL, and notification settings |
 | `/api/admin/reports.csv` | Download approved refill and commission report |
 
 ## Manual payout lifecycle
 
 Affiliate requests reserve the available commission entries. An administrator approves or rejects the request. After making the transfer outside the portal, the administrator marks the approved request paid and enters the M-Pesa transaction reference. Rejected requests release reserved commissions. The API does not initiate payment transfers.
-
-## WhatsApp notification lifecycle
-
-Notifications are queued when an affiliate is approved, a refill sale is credited, the partner tier changes, a payout is requested, or a payout is marked paid. The recipient is the phone number linked to the partner account at registration. When Meta Cloud API credentials are configured and the provider is set to `meta_cloud`, the API sends the message immediately after the triggering database transaction commits and records `sent` or `failed` with the attempt count. Otherwise the notification stays queued with a `wa.me` link for manual follow-up.
 
 For the complete request/response schemas, see `lib/api-spec/openapi.yaml`.

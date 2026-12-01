@@ -52,149 +52,14 @@ export async function queueNotification(
   title: string,
   message: string,
   transaction: Transaction | typeof db = db,
-): Promise<string> {
-  const [notification] = await transaction
-    .insert(notificationsTable)
-    .values({
-      affiliateId,
-      eventType,
-      title,
-      message,
-      deliveryStatus: "queued",
-    })
-    .returning({ id: notificationsTable.id });
-  return notification.id;
-}
-
-export function isMetaWhatsAppConfigured(): boolean {
-  return Boolean(
-    process.env.META_WHATSAPP_ACCESS_TOKEN &&
-      process.env.META_WHATSAPP_PHONE_NUMBER_ID,
-  );
-}
-
-async function updateNotificationDelivery(
-  notificationId: string,
-  attempts: number,
-  update: {
-    status: "sent" | "failed";
-    sentAt: Date | null;
-    lastError: string | null;
-  },
 ): Promise<void> {
-  await db
-    .update(notificationsTable)
-    .set({
-      deliveryStatus: update.status,
-      attempts,
-      sentAt: update.sentAt,
-      lastError: update.lastError,
-    })
-    .where(eq(notificationsTable.id, notificationId));
-}
-
-export async function deliverWhatsAppNotification(
-  notificationId: string,
-): Promise<void> {
-  const settings = await getSettings();
-  if (
-    !settings.whatsappEnabled ||
-    settings.whatsappProvider !== "meta_cloud" ||
-    !isMetaWhatsAppConfigured()
-  ) {
-    return;
-  }
-
-  const [row] = await db
-    .select({
-      title: notificationsTable.title,
-      message: notificationsTable.message,
-      attempts: notificationsTable.attempts,
-      phone: usersTable.phone,
-    })
-    .from(notificationsTable)
-    .innerJoin(
-      affiliatesTable,
-      eq(notificationsTable.affiliateId, affiliatesTable.id),
-    )
-    .innerJoin(usersTable, eq(affiliatesTable.userId, usersTable.id))
-    .where(eq(notificationsTable.id, notificationId))
-    .limit(1);
-  if (!row) return;
-
-  const phone = normalizeKenyanPhone(row.phone ?? "");
-  if (!phone) {
-    await updateNotificationDelivery(notificationId, row.attempts + 1, {
-      status: "failed",
-      sentAt: null,
-      lastError: "No valid WhatsApp phone number is linked to this partner.",
-    });
-    return;
-  }
-
-  const accessToken = process.env.META_WHATSAPP_ACCESS_TOKEN!;
-  const phoneNumberId = process.env.META_WHATSAPP_PHONE_NUMBER_ID!;
-  const version = process.env.META_WHATSAPP_API_VERSION || "v21.0";
-  const templateName = process.env.META_WHATSAPP_TEMPLATE_NAME;
-  const templateLanguage =
-    process.env.META_WHATSAPP_TEMPLATE_LANGUAGE || "en_US";
-  const endpoint = `https://graph.facebook.com/${version}/${phoneNumberId}/messages`;
-  const payload = templateName
-    ? {
-        messaging_product: "whatsapp",
-        to: phone,
-        type: "template",
-        template: {
-          name: templateName,
-          language: { code: templateLanguage },
-          components: [
-            {
-              type: "body",
-              parameters: [
-                { type: "text", text: row.title },
-                { type: "text", text: row.message },
-              ],
-            },
-          ],
-        },
-      }
-    : {
-        messaging_product: "whatsapp",
-        to: phone,
-        type: "text",
-        text: { body: row.message, preview_url: false },
-      };
-
-  try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-      const detail = (await response.text()).slice(0, 500);
-      throw new Error(
-        `Meta WhatsApp API returned ${response.status}${detail ? `: ${detail}` : ""}`,
-      );
-    }
-    await updateNotificationDelivery(notificationId, row.attempts + 1, {
-      status: "sent",
-      sentAt: new Date(),
-      lastError: null,
-    });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Unknown WhatsApp delivery error.";
-    logger.error(`WhatsApp delivery failed for notification ${notificationId}: ${message}`);
-    await updateNotificationDelivery(notificationId, row.attempts + 1, {
-      status: "failed",
-      sentAt: null,
-      lastError: message,
-    });
-  }
+  await transaction.insert(notificationsTable).values({
+    affiliateId,
+    eventType,
+    title,
+    message,
+    deliveryStatus: "queued",
+  });
 }
 
 export async function getSettings() {
@@ -253,7 +118,6 @@ export async function notificationsForAffiliate(affiliateId: string) {
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .map(({ phone, ...row }) => ({
       ...row,
-      recipientPhone: phone ?? null,
       whatsappUrl: buildWhatsAppUrl(phone, row.message),
     }));
 }

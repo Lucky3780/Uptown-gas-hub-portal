@@ -946,8 +946,6 @@ components:
           format: uuid
         recipientName:
           type: string
-        recipientPhone:
-          type: ["string", "null"]
         eventType:
           type: string
         title:
@@ -964,7 +962,7 @@ components:
         createdAt:
           type: string
           format: date-time
-      required: [id, recipientName, recipientPhone, eventType, title, message, whatsappUrl, deliveryStatus, attempts, createdAt]
+      required: [id, recipientName, eventType, title, message, whatsappUrl, deliveryStatus, attempts, createdAt]
     NotificationActionInput:
       type: object
       properties:
@@ -984,12 +982,10 @@ components:
           enum: [wa_me, meta_cloud]
         whatsappEnabled:
           type: boolean
-        whatsappConfigured:
-          type: boolean
         mpesaMode:
           type: string
           enum: [manual, daraja]
-      required: [minimumPayoutKES, referralBaseUrl, whatsappProvider, whatsappEnabled, whatsappConfigured, mpesaMode]
+      required: [minimumPayoutKES, referralBaseUrl, whatsappProvider, whatsappEnabled, mpesaMode]
     PortalSettingsInput:
       type: object
       properties:
@@ -1001,7 +997,7 @@ components:
           format: uri
         whatsappProvider:
           type: string
-          enum: [wa_me, meta_cloud]
+          enum: [wa_me]
         whatsappEnabled:
           type: boolean
         mpesaMode:

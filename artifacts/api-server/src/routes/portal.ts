@@ -44,7 +44,6 @@ import {
 } from "../lib/auth";
 import {
   buildWhatsAppUrl,
-  deliverWhatsAppNotification,
   getAffiliateForUser,
   getSettings,
   queueNotification,
@@ -642,13 +641,12 @@ router.post(
       .innerJoin(usersTable, eq(affiliatesTable.userId, usersTable.id))
       .where(eq(affiliatesTable.id, affiliate.id))
       .limit(1);
-    const notificationId = await queueNotification(
+    await queueNotification(
       affiliate.id,
       "payout_requested",
       "Payout request received",
       `Your request for KES ${result.payout.amountKES.toLocaleString()} has been received and is awaiting review.`,
     );
-    await deliverWhatsAppNotification(notificationId);
     const payload = {
       ...result.payout,
       affiliateName: affiliateUser?.name ?? "Affiliate",
@@ -683,7 +681,6 @@ router.get(
       .orderBy(desc(notificationsTable.createdAt));
     const payload = rows.map(({ phone, ...row }) => ({
       ...row,
-      recipientPhone: phone ?? null,
       whatsappUrl: buildWhatsAppUrl(phone, row.message),
     }));
     res.json(ListMyNotificationsResponse.parse(payload));
@@ -737,21 +734,11 @@ router.patch(
       .innerJoin(usersTable, eq(affiliatesTable.userId, usersTable.id))
       .where(eq(affiliatesTable.id, current.affiliateId))
       .limit(1);
-    if (body.data.action === "retry") {
-      await deliverWhatsAppNotification(current.id);
-    }
-    const [final] = await db
-      .select()
-      .from(notificationsTable)
-      .where(eq(notificationsTable.id, current.id))
-      .limit(1);
-    const notification = final ?? updated;
     res.json(
       UpdateNotificationResponse.parse({
-        ...notification,
+        ...updated,
         recipientName: user?.recipientName ?? "Affiliate",
-        recipientPhone: user?.phone ?? null,
-        whatsappUrl: buildWhatsAppUrl(user?.phone, notification.message),
+        whatsappUrl: buildWhatsAppUrl(user?.phone, updated.message),
       }),
     );
   },

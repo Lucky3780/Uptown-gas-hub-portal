@@ -41,9 +41,7 @@ import {
 } from "@workspace/api-zod";
 import { csrfGuard, requireAdmin, requireAuth } from "../lib/auth";
 import {
-  deliverWhatsAppNotification,
   getSettings,
-  isMetaWhatsAppConfigured,
   queueNotification,
   writeAudit,
 } from "../lib/portal";
@@ -201,7 +199,6 @@ router.patch(
       });
       return;
     }
-    const queuedNotificationIds: string[] = [];
     const result = await db.transaction(async (tx) => {
       const [before] = await tx
         .select({
@@ -238,14 +235,12 @@ router.patch(
         tx,
       );
       if (body.data.status === "approved") {
-        queuedNotificationIds.push(
-          await queueNotification(
-            before.id,
-            "registration_approved",
-            "Your affiliate application was approved",
-            `Welcome to Uptown Gas Hub, ${before.name}. Your affiliate account is approved and your code is ${before.referralCode}.`,
-            tx,
-          ),
+        await queueNotification(
+          before.id,
+          "registration_approved",
+          "Your affiliate application was approved",
+          `Welcome to Uptown Gas Hub, ${before.name}. Your affiliate account is approved and your code is ${before.referralCode}.`,
+          tx,
         );
       }
       return {
@@ -256,9 +251,6 @@ router.patch(
     if (!result) {
       res.status(404).json({ error: "Affiliate not found." });
       return;
-    }
-    for (const notificationId of queuedNotificationIds) {
-      await deliverWhatsAppNotification(notificationId);
     }
     const errorTierInfo = await getAffiliateList();
     const full = errorTierInfo.find((affiliate) => affiliate.id === result.id);
@@ -380,7 +372,6 @@ router.patch(
       });
       return;
     }
-    const queuedNotificationIds: string[] = [];
     const result = await db.transaction(async (tx) => {
       const [refill] = await tx
         .select()
@@ -514,14 +505,12 @@ router.patch(
           tierName: selectedTier.name,
           status: "available",
         });
-        queuedNotificationIds.push(
-          await queueNotification(
-            refill.affiliateId,
-            "sale_credited",
-            "A refill was credited to your account",
-            `A ${refill.litres} L refill for KES ${refill.amountKES.toLocaleString()} has been approved. Commission: KES ${commissionKES.toLocaleString()} per refill (${selectedTier.name}).`,
-            tx,
-          ),
+        await queueNotification(
+          refill.affiliateId,
+          "sale_credited",
+          "A refill was credited to your account",
+          `A ${refill.litres} L refill for KES ${refill.amountKES.toLocaleString()} has been approved. Commission: KES ${commissionKES.toLocaleString()} per refill (${selectedTier.name}).`,
+          tx,
         );
         const [previous] = await tx
           .select({
@@ -541,14 +530,12 @@ router.patch(
           (tier) => tier.name === previous?.tierName,
         )?.sortOrder;
         if (previous && (previousTierOrder ?? -1) < selectedTier.sortOrder) {
-          queuedNotificationIds.push(
-            await queueNotification(
-              refill.affiliateId,
-              "tier_upgrade",
-              `You reached ${selectedTier.name}`,
-              `Your latest approved refill moved your account to ${selectedTier.name}, earning KES ${commissionPerRefillKES.toLocaleString()} per refill.`,
-              tx,
-            ),
+          await queueNotification(
+            refill.affiliateId,
+            "tier_upgrade",
+            `You reached ${selectedTier.name}`,
+            `Your latest approved refill moved your account to ${selectedTier.name}, earning KES ${commissionPerRefillKES.toLocaleString()} per refill.`,
+            tx,
           );
         }
       }
@@ -605,9 +592,6 @@ router.patch(
     if ("conflict" in result) {
       res.status(409).json({ error: result.conflict });
       return;
-    }
-    for (const notificationId of queuedNotificationIds) {
-      await deliverWhatsAppNotification(notificationId);
     }
     res.json(
       ReviewRefillResponse.parse({
@@ -777,7 +761,6 @@ router.patch(
       });
       return;
     }
-    const queuedNotificationIds: string[] = [];
     const result = await db.transaction(async (tx) => {
       const [before] = await tx
         .select()
@@ -864,14 +847,12 @@ router.patch(
         .where(eq(affiliatesTable.id, before.affiliateId))
         .limit(1);
       if (body.data.status === "paid") {
-        queuedNotificationIds.push(
-          await queueNotification(
-            before.affiliateId,
-            "payout_paid",
-            "Your payout was processed",
-            `A payout of KES ${before.amountKES.toLocaleString()} has been marked paid. Reference: ${body.data.transactionReference}.`,
-            tx,
-          ),
+        await queueNotification(
+          before.affiliateId,
+          "payout_paid",
+          "Your payout was processed",
+          `A payout of KES ${before.amountKES.toLocaleString()} has been marked paid. Reference: ${body.data.transactionReference}.`,
+          tx,
         );
       }
       return {
@@ -886,9 +867,6 @@ router.patch(
     if ("conflict" in result) {
       res.status(409).json({ error: result.conflict });
       return;
-    }
-    for (const notificationId of queuedNotificationIds) {
-      await deliverWhatsAppNotification(notificationId);
     }
     res.json(
       ReviewPayoutResponse.parse({
@@ -909,7 +887,6 @@ router.get(
         ...settings,
         referralBaseUrl:
           settings.referralBaseUrl || process.env.PORTAL_PUBLIC_URL || "",
-        whatsappConfigured: isMetaWhatsAppConfigured(),
       }),
     );
   },
@@ -939,16 +916,6 @@ router.put(
       res.status(400).json({ error: "The portal URL must use HTTPS." });
       return;
     }
-    if (
-      body.data.whatsappProvider === "meta_cloud" &&
-      !isMetaWhatsAppConfigured()
-    ) {
-      res.status(400).json({
-        error:
-          "Meta WhatsApp credentials are not configured on the API server. Add META_WHATSAPP_ACCESS_TOKEN and META_WHATSAPP_PHONE_NUMBER_ID first.",
-      });
-      return;
-    }
     const [before] = await db.select().from(portalSettingsTable).limit(1);
     const [updated] = await db
       .insert(portalSettingsTable)
@@ -956,7 +923,7 @@ router.put(
         id: 1,
         minimumPayoutKES: body.data.minimumPayoutKES,
         referralBaseUrl: referralUrl.origin,
-        whatsappProvider: body.data.whatsappProvider,
+        whatsappProvider: "wa_me",
         whatsappEnabled: body.data.whatsappEnabled,
         mpesaMode: "manual",
       })
@@ -965,7 +932,7 @@ router.put(
         set: {
           minimumPayoutKES: body.data.minimumPayoutKES,
           referralBaseUrl: referralUrl.origin,
-          whatsappProvider: body.data.whatsappProvider,
+          whatsappProvider: "wa_me",
           whatsappEnabled: body.data.whatsappEnabled,
           mpesaMode: "manual",
           updatedAt: new Date(),
@@ -986,12 +953,7 @@ router.put(
         mpesaMode: updated.mpesaMode,
       },
     );
-    res.json(
-      UpdateAdminSettingsResponse.parse({
-        ...updated,
-        whatsappConfigured: isMetaWhatsAppConfigured(),
-      }),
-    );
+    res.json(UpdateAdminSettingsResponse.parse(updated));
   },
 );
 

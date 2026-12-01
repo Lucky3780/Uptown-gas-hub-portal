@@ -10,8 +10,6 @@ import type { NotificationDeliveryStatus } from './notificationDeliveryStatus';
 export interface Notification {
   id: string;
   recipientName: string;
-  /** @nullable */
-  recipientPhone: string | null;
   eventType: string;
   title: string;
   message: string;

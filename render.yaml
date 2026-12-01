@@ -16,13 +16,3 @@ services:
         sync: false
       - key: PORTAL_PUBLIC_URL
         sync: false
-      - key: META_WHATSAPP_ACCESS_TOKEN
-        sync: false
-      - key: META_WHATSAPP_PHONE_NUMBER_ID
-        sync: false
-      - key: META_WHATSAPP_API_VERSION
-        value: v21.0
-      - key: META_WHATSAPP_TEMPLATE_NAME
-        sync: false
-      - key: META_WHATSAPP_TEMPLATE_LANGUAGE
-        value: en_US
