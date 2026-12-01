@@ -10,7 +10,7 @@ A role-based partner portal for referral-based LPG refill sales in Kenya. Affili
 - Refill approval and voiding with an auditable commission ledger.
 - Configurable monthly or lifetime tiers with fixed KES commission amounts per approved refill.
 - Affiliate and admin dashboards, performance leaderboard, and CSV reporting.
-- A WhatsApp follow-up queue with `wa.me` click-to-chat links.
+- WhatsApp earnings and sales notifications sent to each partner's linked phone number through Meta Cloud API when configured, with `wa.me` click-to-chat links as the manual fallback.
 - Payout requests, approval/rejection, and manual M-Pesa transaction recording.
 
 Automated M-Pesa/Daraja integration is intentionally out of scope for the current delivery. The portal does not initiate money transfers. An administrator must confirm the transfer outside the portal before marking a payout paid.
@@ -71,6 +71,7 @@ Configure these production variables:
 - **Vercel**: `VITE_API_URL` = the Render API's HTTPS origin, with no trailing slash or `/api` suffix (for example `https://api.example.com`). Set it for Production, then redeploy; Vite embeds it at build time. Preview deployments require a stable preview domain and a matching Render `APP_ORIGIN`; the API allows one exact origin.
 - **Render**: `DATABASE_URL` = the Supabase session-pooler URL; `APP_ORIGIN` = the exact Vercel site origin (for example `https://portal.example.com`); `PORTAL_PUBLIC_URL` = that same public site URL; `SESSION_SECRET` = a unique random value of at least 32 characters. Render supplies `PORT` and the Blueprint sets `NODE_ENV=production`.
 - **Render, optional**: configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` to deliver password-reset emails. Add `UPTOWN_ADMIN_EMAIL`, `UPTOWN_ADMIN_PHONE`, and `UPTOWN_ADMIN_PASSWORD` only when bootstrapping the first admin.
+- **Render, optional**: configure `META_WHATSAPP_ACCESS_TOKEN` and `META_WHATSAPP_PHONE_NUMBER_ID` (and optionally `META_WHATSAPP_API_VERSION`) to send earnings and sales WhatsApp messages automatically to each partner's linked phone number. Then select **Meta Cloud API (automatic)** in admin settings. For proactive delivery outside an active chat window, also configure an approved `META_WHATSAPP_TEMPLATE_NAME` with two body placeholders (notification title and message), plus `META_WHATSAPP_TEMPLATE_LANGUAGE` if it is not `en_US`. Without API credentials, the portal keeps click-to-send WhatsApp links for manual follow-up.
 
 If Supabase requires a custom CA certificate, make it available to the Render service and set `sslrootcert` in `DATABASE_URL` to the certificate's absolute path inside that service. Do not use a path from your local machine. After the first deployment, run `pnpm --filter @workspace/api-server run seed` once from the Render shell to provision initial settings and the optional first administrator. Keep all database and mail credentials in hosting environment settings, never in the frontend.
 

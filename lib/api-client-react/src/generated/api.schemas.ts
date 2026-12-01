@@ -380,6 +380,8 @@ export const NotificationDeliveryStatus = {
 export interface Notification {
   id: string;
   recipientName: string;
+  /** @nullable */
+  recipientPhone: string | null;
   eventType: string;
   title: string;
   message: string;
@@ -423,6 +425,7 @@ export interface PortalSettings {
   referralBaseUrl: string;
   whatsappProvider: PortalSettingsWhatsappProvider;
   whatsappEnabled: boolean;
+  whatsappConfigured: boolean;
   mpesaMode: PortalSettingsMpesaMode;
 }
 
@@ -431,6 +434,7 @@ export type PortalSettingsInputWhatsappProvider = typeof PortalSettingsInputWhat
 
 export const PortalSettingsInputWhatsappProvider = {
   wa_me: 'wa_me',
+  meta_cloud: 'meta_cloud',
 } as const;
 
 export type PortalSettingsInputMpesaMode = typeof PortalSettingsInputMpesaMode[keyof typeof PortalSettingsInputMpesaMode];

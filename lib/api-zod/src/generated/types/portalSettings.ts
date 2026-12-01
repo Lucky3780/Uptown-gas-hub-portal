@@ -13,5 +13,6 @@ export interface PortalSettings {
   referralBaseUrl: string;
   whatsappProvider: PortalSettingsWhatsappProvider;
   whatsappEnabled: boolean;
+  whatsappConfigured: boolean;
   mpesaMode: PortalSettingsMpesaMode;
 }
