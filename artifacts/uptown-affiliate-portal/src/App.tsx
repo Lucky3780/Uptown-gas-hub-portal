@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Switch, useLocation } from 'wouter';
 import { Activity, ArrowUpRight, BarChart3, Check, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Eye, EyeOff, Gauge, Home, LogOut, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
+import { FaWhatsapp } from 'react-icons/fa';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   getGetAdminSettingsQueryKey, getGetCsrfTokenQueryKey, getGetCurrentUserQueryKey, getGetDashboardQueryKey,
@@ -79,7 +80,7 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
       <div style={{ marginTop: 'auto' }}><div className="nav-label">Signed in as</div><div style={{ padding: '7px 12px 16px', fontWeight: 600, fontSize: 13 }}>{user.name}<div style={{ color: '#aab9d2', fontSize: 11, marginTop: 3 }}>{user.role === 'admin' ? 'Operations admin' : `${user.status} partner`}</div></div><button className="nav-item" onClick={doLogout}><LogOut size={16} /> Sign out</button></div>
     </aside>
     <header className="mobile-head"><div className="brand" style={{ padding: 0 }}><img className="brand-logo" src={brandLogo} alt="" width="40" height="40" /> Uptown Gas Hub</div><button aria-label="Sign out" className="nav-item" onClick={doLogout}><LogOut size={17} /></button></header>
-    <nav className="mobile-nav">{links.map(({ href, label, icon: Icon }) => <Link href={href} key={href} className={`nav-item ${path === href ? 'active' : ''}`}><Icon size={15} />{label}</Link>)}</nav>
+    <nav className="mobile-nav">{links.map(({ href, label, icon: Icon }) => <Link href={href} key={href} aria-label={label} title={label} className={`nav-item ${path === href ? 'active' : ''}`}><Icon size={15} /><span>{label}</span></Link>)}</nav>
     <main className="main"><div className="row no-print" style={{ marginBottom: 20, justifyContent: 'flex-end' }}><HowItWorksButton /></div>{children}<footer className="portal-footer">Uptown Gas Hub · Gas at your doorstep 🚀 · 0717189070</footer></main>
   </div>;
 }
@@ -326,6 +327,11 @@ function Portal() {
 }
 function NotFoundInline({ goHome }: { goHome: () => void }) { return <div className="card empty"><h1 className="display">Page not found</h1><p>That page is not part of the partner workspace.</p><Button onClick={goHome}>Back to dashboard</Button></div>; }
 function Router() { return <Switch><Route path="/"><Portal /></Route><Route path="/:rest*"><Portal /></Route><Route><Portal /></Route></Switch>; }
-function App() { return <QueryClientProvider client={queryClient}><FetchSetup /><ToastHost /><Router /></QueryClientProvider>; }
+function WhatsAppContact() {
+  return <a className="whatsapp-contact" href="https://wa.me/254717189070?text=Hello+Uptown+Gas+Hub%2C+I+want+to+order+gas" target="_blank" rel="noopener noreferrer" aria-label="Chat with Uptown Gas Hub on WhatsApp">
+    <FaWhatsapp aria-hidden="true" size={25} /><span>Chat with us</span>
+  </a>;
+}
+function App() { return <QueryClientProvider client={queryClient}><FetchSetup /><ToastHost /><Router /><WhatsAppContact /></QueryClientProvider>; }
 export default App;
 
