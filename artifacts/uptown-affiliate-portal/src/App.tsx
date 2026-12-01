@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Switch, useLocation } from 'wouter';
-import { Activity, ArrowUpRight, BarChart3, Check, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Eye, EyeOff, Gauge, Home, LogOut, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
+import { Activity, ArrowUpRight, BarChart3, Check, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Eye, EyeOff, Gauge, Home, LogIn, LogOut, Menu, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -42,6 +42,7 @@ const hasHttpStatus = (error: unknown, status: number) =>
   typeof error === 'object' && error !== null && 'status' in error && error.status === status;
 const authPaths = ['/login', '/register', '/forgot-password', '/reset-password'];
 const brandLogo = `${import.meta.env.BASE_URL}images/logo.png`;
+const whatsappOrderUrl = 'https://wa.me/254717189070?text=Hello+Uptown+Gas+Hub%2C+I+want+to+order+gas';
 
 function FetchSetup() {
   const token = useGetCsrfToken({ query: { queryKey: getGetCsrfTokenQueryKey(), staleTime: 5 * 60_000 } });
@@ -74,15 +75,73 @@ const adminLinks = [{ href: '/dashboard', label: 'Overview', icon: Home }, { hre
 
 function Shell({ user, children }: { user: PortalUser; children: React.ReactNode }) {
   const [path, setPath] = useLocation(); const logout = useLogoutUser(); const query = useQueryClient();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuToggleRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuDialogRef = useRef<HTMLElement>(null);
   const links = user.role === 'admin' ? adminLinks : affiliateLinks;
   const doLogout = () => logout.mutate(undefined, { onSuccess: () => { query.clear(); setPath('/login'); }, onError: e => notify(errorText(e)) });
+  const closeMobileMenu = () => {
+    setMobileMenuOpen(false);
+    mobileMenuToggleRef.current?.focus();
+  };
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        closeMobileMenu();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = mobileMenuDialogRef.current?.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)');
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    const closeOnDesktop = () => {
+      if (window.matchMedia('(min-width: 1001px)').matches) closeMobileMenu();
+    };
+    document.body.style.overflow = 'hidden';
+    mobileMenuCloseRef.current?.focus();
+    window.addEventListener('keydown', closeOnEscape);
+    window.addEventListener('resize', closeOnDesktop);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+      window.removeEventListener('resize', closeOnDesktop);
+    };
+  }, [mobileMenuOpen]);
   return <div className="shell">
     <aside className="side"><div className="brand"><img className="brand-logo" src={brandLogo} alt="" width="52" height="52" /><span>uptown<br /><span style={{ fontSize: 10, letterSpacing: '.12em', opacity: .72 }}>GAS HUB</span></span></div>
       <div><div className="nav-label">Workspace</div><nav className="nav-group">{links.map(({ href, label, icon: Icon }) => <Link href={href} key={href} className={`nav-item ${path === href ? 'active' : ''}`}><Icon size={17} />{label}</Link>)}</nav></div>
       <div style={{ marginTop: 'auto' }}><div className="nav-label">Signed in as</div><div style={{ padding: '7px 12px 16px', fontWeight: 600, fontSize: 13 }}>{user.name}<div style={{ color: '#aab9d2', fontSize: 11, marginTop: 3 }}>{user.role === 'admin' ? 'Operations admin' : `${user.status} partner`}</div></div><button className="nav-item" onClick={doLogout}><LogOut size={16} /> Sign out</button></div>
     </aside>
-    <header className="mobile-head"><div className="brand" style={{ padding: 0 }}><img className="brand-logo" src={brandLogo} alt="" width="40" height="40" /> Uptown Gas Hub</div><button aria-label="Sign out" className="nav-item" onClick={doLogout}><LogOut size={17} /></button></header>
-    <nav className="mobile-nav">{links.map(({ href, label, icon: Icon }) => <Link href={href} key={href} aria-label={label} title={label} className={`nav-item ${path === href ? 'active' : ''}`}><Icon size={15} /><span>{label}</span></Link>)}</nav>
+    <button ref={mobileMenuToggleRef} className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} aria-controls="portal-mobile-drawer" onClick={() => setMobileMenuOpen(true)}><Menu size={21} /></button>
+    {mobileMenuOpen && <>
+      <button className="mobile-drawer-backdrop" type="button" aria-label="Close navigation menu" onClick={closeMobileMenu} />
+      <aside ref={mobileMenuDialogRef} id="portal-mobile-drawer" className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Portal navigation">
+        <div className="mobile-drawer-header">
+          <div className="brand"><img className="brand-logo" src={brandLogo} alt="" width="44" height="44" /> Uptown Gas Hub</div>
+          <button ref={mobileMenuCloseRef} className="mobile-drawer-close" type="button" aria-label="Close navigation menu" onClick={closeMobileMenu}><X size={20} /></button>
+        </div>
+        <nav className="mobile-drawer-nav" aria-label="Workspace">
+          {links.map(({ href, label, icon: Icon }) => <Link href={href} key={href} className={`nav-item ${path === href ? 'active' : ''}`} onClick={closeMobileMenu}><Icon size={17} />{label}</Link>)}
+        </nav>
+        <div className="mobile-drawer-account">
+          <div className="nav-label">Signed in as</div>
+          <div className="mobile-drawer-user">{user.name}<span>{user.role === 'admin' ? 'Operations admin' : `${user.status} partner`}</span></div>
+          <button className="nav-item" onClick={doLogout}><LogOut size={16} /> Sign out</button>
+        </div>
+      </aside>
+    </>}
     <main className="main"><div className="row no-print" style={{ marginBottom: 20, justifyContent: 'flex-end' }}><HowItWorksButton /></div>{children}<footer className="portal-footer">Uptown Gas Hub · Gas at your doorstep 🚀 · 0717189070</footer></main>
     <WhatsAppContact />
   </div>;
@@ -91,17 +150,71 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
 function AuthFrame({ children, intro = 'Better energy, closer to home.', showHelp = true }: { children: React.ReactNode; intro?: string; showHelp?: boolean }) {
   return <div className="auth-page"><div className="auth-frame">
     <section className="auth-aside">
-      <div className="brand" style={{ padding: 0 }}><img className="brand-logo" src={brandLogo} alt="" width="52" height="52" /> UPTOWN GAS HUB</div>
+      <Link href="/" className="auth-home-link" aria-label="Uptown Gas Hub home"><div className="brand" style={{ padding: 0 }}><img className="brand-logo" src={brandLogo} alt="" width="52" height="52" /> UPTOWN GAS HUB</div></Link>
       <div className="auth-copy"><div className="eyebrow" style={{ color: '#b7c8e3' }}>LOCAL PARTNERS. REAL IMPACT.</div><h1 className="display" style={{ fontSize: 'clamp(34px,5.5vw,64px)', lineHeight: 1.03, margin: '17px 0', maxWidth: 570 }}>{intro}</h1><p style={{ color: '#c4d1e7', maxWidth: 400, lineHeight: 1.7 }}>Earn for connecting your neighbours with reliable LPG refills. Track every sale, commission and payout in one place.</p></div>
     </section>
     <section className="auth-form-panel">{showHelp && <div className="auth-help"><HowItWorksButton /></div>}<div className="auth-form-inner">{children}</div></section>
   </div></div>;
 }
+function HomePage() {
+  return <div className="home-page">
+    <header className="home-header">
+      <Link href="/" className="home-brand" aria-label="Uptown Gas Hub home"><img className="home-brand-logo" src={brandLogo} alt="" width="48" height="48" /><span>UPTOWN GAS HUB</span></Link>
+      <nav className="home-nav" aria-label="Main navigation">
+        <Link href="/login" className="home-nav-login">Partner sign in</Link>
+        <Link href="/register" className="home-nav-join">Become a partner</Link>
+      </nav>
+    </header>
+    <main>
+      <section className="home-hero">
+        <div className="home-copy">
+          <div className="home-kicker"><span /> GAS AT YOUR DOORSTEP</div>
+          <h1>Order your next gas refill on WhatsApp.</h1>
+          <p>Message Uptown Gas Hub to place your order. Start a chat with a ready-to-send message and coordinate directly with our team.</p>
+          <div className="home-actions">
+            <a className="btn home-order-button" href={whatsappOrderUrl} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true" size={20} /> Order on WhatsApp</a>
+            <Link href="/login" className="btn secondary home-partner-button"><LogIn size={16} /> Partner sign in</Link>
+          </div>
+          <p className="home-note">WhatsApp opens with your order message ready to send.</p>
+        </div>
+        <div className="home-showcase">
+          <div className="home-showcase-orbit" />
+          <div className="home-showcase-brand"><img src={brandLogo} alt="" width="58" height="58" /><span>UPTOWN<br />GAS HUB</span></div>
+          <div className="home-showcase-message"><span>NEED A REFILL?</span><strong>Let’s get your order started.</strong><a href={whatsappOrderUrl} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true" size={18} /> Chat with us</a></div>
+          <div className="home-showcase-phone">0717 189 070</div>
+        </div>
+      </section>
+      <section className="home-how">
+        <div className="home-section-heading"><span>STRAIGHTFORWARD ORDERING</span><h2>Three steps to get started</h2></div>
+        <div className="home-step-grid">
+          <article className="home-step"><span>01</span><h3>Open WhatsApp</h3><p>Tap the order button to start a chat with Uptown Gas Hub.</p></article>
+          <article className="home-step"><span>02</span><h3>Send your request</h3><p>Tell our team what you need for your gas refill.</p></article>
+          <article className="home-step"><span>03</span><h3>Coordinate with us</h3><p>Our team will follow up with you about your order.</p></article>
+        </div>
+      </section>
+      <section className="home-partner-cta">
+        <div><span>FOR OUR PARTNERS</span><h2>Refer customers and follow your progress.</h2><p>Sign in to your partner portal to manage referrals, activity and commissions.</p></div>
+        <Link href="/login" className="btn home-partner-button"><LogIn size={16} /> Go to partner sign in</Link>
+      </section>
+    </main>
+    <footer className="home-footer"><span>Uptown Gas Hub · Gas at your doorstep</span><Link href="/register">Become a partner</Link></footer>
+    <WhatsAppContact />
+  </div>;
+}
 function Login() {
   const [location, setLocation] = useLocation(); const login = useLoginUser(); const [error, setError] = useState(''); const formRef = useRef<HTMLFormElement>(null);
+  const clearPasswordAfterUnauthorized = (err: unknown) => {
+    setError(errorText(err));
+    if (!hasHttpStatus(err, 401)) return;
+    const passwordInput = formRef.current?.querySelector<HTMLInputElement>('input[name="password"]');
+    if (passwordInput) {
+      passwordInput.value = '';
+      passwordInput.focus();
+    }
+  };
   return <AuthFrame showHelp={false}><div className="eyebrow">PARTNER PORTAL</div><h1 className="page-title" style={{ marginBottom: 8 }}>Welcome back</h1><p className="muted" style={{ marginBottom: 26 }}>Sign in to manage your neighborhood referrals.</p>
     {error && <div className="pill rejected" role="alert" style={{ marginBottom: 15, fontSize: 12 }}>{error}</div>}
-    <form ref={formRef} className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); setError(''); login.mutate({ data: { email: String(f.get('email')), password: String(f.get('password')) } }, { onSuccess: () => setLocation('/dashboard'), onError: err => { setError(errorText(err)); if (hasHttpStatus(err, 401)) { const passwordInput = formRef.current?.querySelector<HTMLInputElement>('input[name="password"]'); if (passwordInput) { passwordInput.value = ''; passwordInput.focus(); } } } }); }}>
+    <form ref={formRef} className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); setError(''); login.mutate({ data: { email: String(f.get('email')), password: String(f.get('password')) } }, { onSuccess: () => setLocation('/dashboard'), onError: clearPasswordAfterUnauthorized }); }}>
       <Field name="email" type="email" label="Email address" required autoComplete="email" data-testid="input-email" /><PasswordField name="password" label="Password" required maxLength={128} autoComplete="current-password" data-testid="input-password" />
       <Link href="/forgot-password" className="subtle" style={{ justifySelf: 'end', color: 'hsl(var(--primary))', textDecoration: 'none' }}>Forgot password?</Link><Button type="submit" disabled={login.isPending}>{login.isPending ? 'Signing in…' : 'Sign in'} <ChevronRight size={16} /></Button>
     </form><div className="divider" /><p className="muted" style={{ textAlign: 'center' }}>New to the partner network? <Link href="/register" style={{ color: 'hsl(var(--primary))', fontWeight: 700 }}>Apply to join</Link></p>
@@ -289,9 +402,10 @@ function SettingsPage() {
 
 function Portal() {
   const [path, setPath] = useLocation();
+  const isHomePath = path === '/';
   const isAuthPath = authPaths.includes(path);
   const userQuery = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey(), retry: false, enabled: !isAuthPath } });
-  const health = useHealthCheck({ query: { staleTime: 60_000 } });
+  const health = useHealthCheck({ query: { staleTime: 60_000, enabled: !isAuthPath && !isHomePath } });
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [path]);
@@ -312,8 +426,9 @@ function Portal() {
   if (isAuthPath) {
     if (path === '/login') return <Login />; if (path === '/register') return <Register />; if (path === '/forgot-password') return <ForgotPassword />; return <ResetPassword />;
   }
+  if (isHomePath && userQuery.isLoading) return <HomePage />;
   if (userQuery.isLoading) return <div className="main" style={{ maxWidth: 840, margin: 'auto', paddingTop: 100 }}><Loading /></div>;
-  if (userQuery.isError || !userQuery.data) return <Login />;
+  if (userQuery.isError || !userQuery.data) return isHomePath ? <HomePage /> : <Login />;
   const user = userQuery.data;
   if (user.status === 'pending' && user.role !== 'admin' && !['/', '/dashboard', '/sales'].includes(path)) return <div className="main" style={{ maxWidth: 840, margin: 'auto', paddingTop: 100 }}><Loading /></div>;
   if (path.startsWith('/admin/') && user.role !== 'admin') return <Shell user={user}><div className="card empty"><ShieldCheck size={26} /><strong>Administrator access required</strong><span>This workspace is reserved for operations administrators.</span></div></Shell>;
@@ -331,7 +446,7 @@ function Portal() {
 function NotFoundInline({ goHome }: { goHome: () => void }) { return <div className="card empty"><h1 className="display">Page not found</h1><p>That page is not part of the partner workspace.</p><Button onClick={goHome}>Back to dashboard</Button></div>; }
 function Router() { return <Switch><Route path="/"><Portal /></Route><Route path="/:rest*"><Portal /></Route><Route><Portal /></Route></Switch>; }
 function WhatsAppContact() {
-  return <a className="whatsapp-contact" href="https://wa.me/254717189070?text=Hello+Uptown+Gas+Hub%2C+I+want+to+order+gas" target="_blank" rel="noopener noreferrer" aria-label="Chat with Uptown Gas Hub on WhatsApp">
+  return <a className="whatsapp-contact" href={whatsappOrderUrl} target="_blank" rel="noopener noreferrer" aria-label="Chat with Uptown Gas Hub on WhatsApp">
     <FaWhatsapp aria-hidden="true" size={25} /><span>Chat with us</span>
   </a>;
 }
