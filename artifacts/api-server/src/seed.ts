@@ -1,4 +1,3 @@
-import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import {
   db,
@@ -9,6 +8,7 @@ import {
 } from "@workspace/db";
 import { logger } from "./lib/logger";
 import { normalizeEmail, normalizeKenyanPhone } from "./lib/portal";
+import { hashPassword } from "./lib/password";
 
 const defaultTiers = [
   {
@@ -115,7 +115,7 @@ async function seed(): Promise<void> {
   await db.insert(usersTable).values({
     name: "Portal Administrator",
     email: normalizeEmail(email),
-    passwordHash: await bcrypt.hash(password, 12),
+    passwordHash: await hashPassword(password),
     phone,
     role: "admin",
     status: "approved",

@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import bcrypt from "bcryptjs";
 import { Router, type IRouter } from "express";
 import { rateLimit } from "express-rate-limit";
 import { and, eq, gt, isNull } from "drizzle-orm";
@@ -34,6 +33,7 @@ import {
   sendPasswordResetEmail,
   writeAudit,
 } from "../lib/portal";
+import { hashPassword, verifyPassword } from "../lib/password";
 
 const router: IRouter = Router();
 const authLimiter = rateLimit({
@@ -72,7 +72,7 @@ router.post(
   async (req, res): Promise<void> => {
     const parsed = RegisterAffiliateBody.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.message });
+      res.status(400).json({ error: "Enter valid registration details." });
       return;
     }
     const phone = normalizeKenyanPhone(parsed.data.phone);
@@ -82,7 +82,7 @@ router.post(
     }
 
     const email = normalizeEmail(parsed.data.email);
-    const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+    const passwordHash = await hashPassword(parsed.data.password);
     try {
       let created:
         | { user: typeof usersTable.$inferSelect; affiliate: typeof affiliatesTable.$inferSelect }
@@ -153,7 +153,7 @@ router.post(
   async (req, res): Promise<void> => {
     const parsed = LoginUserBody.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.message });
+      res.status(400).json({ error: "Enter a valid email address and password." });
       return;
     }
 
@@ -162,12 +162,24 @@ router.post(
       .from(usersTable)
       .where(eq(usersTable.email, normalizeEmail(parsed.data.email)))
       .limit(1);
-    const matches = user
-      ? await bcrypt.compare(parsed.data.password, user.passwordHash)
-      : false;
-    if (!user || !matches) {
+    const verification = user
+      ? await verifyPassword(parsed.data.password, user.passwordHash)
+      : { matches: false };
+    if (!user || !verification.matches) {
       res.status(401).json({ error: "Email or password is incorrect." });
       return;
+    }
+
+    if (verification.upgradedHash) {
+      await db
+        .update(usersTable)
+        .set({ passwordHash: verification.upgradedHash })
+        .where(
+          and(
+            eq(usersTable.id, user.id),
+            eq(usersTable.passwordHash, user.passwordHash),
+          ),
+        );
     }
 
     await createSession(user.id, req, res);
@@ -194,7 +206,7 @@ router.post(
   async (req, res): Promise<void> => {
     const parsed = RequestPasswordResetBody.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.message });
+      res.status(400).json({ error: "Enter a valid email address." });
       return;
     }
     const email = normalizeEmail(parsed.data.email);
@@ -243,7 +255,7 @@ router.post(
   async (req, res): Promise<void> => {
     const parsed = ResetPasswordBody.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.message });
+      res.status(400).json({ error: "Enter a valid reset token and password." });
       return;
     }
     const tokenHash = passwordResetTokenHash(parsed.data.token);
@@ -263,7 +275,7 @@ router.post(
       return;
     }
 
-    const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+    const passwordHash = await hashPassword(parsed.data.password);
     const now = new Date();
     await db.transaction(async (tx) => {
       const [consumed] = await tx

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Switch, useLocation } from 'wouter';
 import { Activity, ArrowUpRight, BarChart3, Check, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Eye, EyeOff, Gauge, Home, LogOut, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
@@ -38,6 +38,8 @@ const errorText = (e: unknown) => {
   if (/csrf|security token|session expired/i.test(message)) return 'Your session expired. Please refresh the page and try again.';
   return message;
 };
+const hasHttpStatus = (error: unknown, status: number) =>
+  typeof error === 'object' && error !== null && 'status' in error && error.status === status;
 const authPaths = ['/login', '/register', '/forgot-password', '/reset-password'];
 const brandLogo = `${import.meta.env.BASE_URL}images/logo.png`;
 
@@ -82,6 +84,7 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
     <header className="mobile-head"><div className="brand" style={{ padding: 0 }}><img className="brand-logo" src={brandLogo} alt="" width="40" height="40" /> Uptown Gas Hub</div><button aria-label="Sign out" className="nav-item" onClick={doLogout}><LogOut size={17} /></button></header>
     <nav className="mobile-nav">{links.map(({ href, label, icon: Icon }) => <Link href={href} key={href} aria-label={label} title={label} className={`nav-item ${path === href ? 'active' : ''}`}><Icon size={15} /><span>{label}</span></Link>)}</nav>
     <main className="main"><div className="row no-print" style={{ marginBottom: 20, justifyContent: 'flex-end' }}><HowItWorksButton /></div>{children}<footer className="portal-footer">Uptown Gas Hub · Gas at your doorstep 🚀 · 0717189070</footer></main>
+    <WhatsAppContact />
   </div>;
 }
 
@@ -95,11 +98,11 @@ function AuthFrame({ children, intro = 'Better energy, closer to home.', showHel
   </div></div>;
 }
 function Login() {
-  const [location, setLocation] = useLocation(); const login = useLoginUser(); const [error, setError] = useState('');
+  const [location, setLocation] = useLocation(); const login = useLoginUser(); const [error, setError] = useState(''); const formRef = useRef<HTMLFormElement>(null);
   return <AuthFrame showHelp={false}><div className="eyebrow">PARTNER PORTAL</div><h1 className="page-title" style={{ marginBottom: 8 }}>Welcome back</h1><p className="muted" style={{ marginBottom: 26 }}>Sign in to manage your neighborhood referrals.</p>
     {error && <div className="pill rejected" role="alert" style={{ marginBottom: 15, fontSize: 12 }}>{error}</div>}
-    <form className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); setError(''); login.mutate({ data: { email: String(f.get('email')), password: String(f.get('password')) } }, { onSuccess: () => setLocation('/dashboard'), onError: err => setError(errorText(err)) }); }}>
-      <Field name="email" type="email" label="Email address" required autoComplete="email" data-testid="input-email" /><PasswordField name="password" label="Password" required autoComplete="current-password" data-testid="input-password" />
+    <form ref={formRef} className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); setError(''); login.mutate({ data: { email: String(f.get('email')), password: String(f.get('password')) } }, { onSuccess: () => setLocation('/dashboard'), onError: err => { setError(errorText(err)); if (hasHttpStatus(err, 401)) { const passwordInput = formRef.current?.querySelector<HTMLInputElement>('input[name="password"]'); if (passwordInput) { passwordInput.value = ''; passwordInput.focus(); } } } }); }}>
+      <Field name="email" type="email" label="Email address" required autoComplete="email" data-testid="input-email" /><PasswordField name="password" label="Password" required maxLength={128} autoComplete="current-password" data-testid="input-password" />
       <Link href="/forgot-password" className="subtle" style={{ justifySelf: 'end', color: 'hsl(var(--primary))', textDecoration: 'none' }}>Forgot password?</Link><Button type="submit" disabled={login.isPending}>{login.isPending ? 'Signing in…' : 'Sign in'} <ChevronRight size={16} /></Button>
     </form><div className="divider" /><p className="muted" style={{ textAlign: 'center' }}>New to the partner network? <Link href="/register" style={{ color: 'hsl(var(--primary))', fontWeight: 700 }}>Apply to join</Link></p>
   </AuthFrame>;
@@ -137,7 +140,7 @@ function Register() {
   return <AuthFrame intro="Bring reliable refills to your corner."><div className="eyebrow">BECOME A PARTNER</div><h1 className="page-title">Your neighbourhood, your network.</h1><p className="muted" style={{ marginBottom: 22 }}>Apply in a few minutes. Our team reviews every new account.</p>
     {notice && <div className="card" style={{ marginBottom: 14, color: 'hsl(var(--primary))' }}>{notice}</div>}
     <form className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const password = String(f.get('password')); if (password !== f.get('confirmPassword')) { setNotice('Your passwords do not match. Please check and try again.'); return; } setNotice(''); register.mutate({ data: { name: String(f.get('name')), email: String(f.get('email')), phone: String(f.get('phone')), password } }, { onSuccess: () => setNotice('Application received. You can sign in once an administrator approves your account.'), onError: err => setNotice(errorText(err)) }); }}>
-      <Field name="name" label="Full name" autoComplete="name" required minLength={2} /><Field name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="+254 7…" required minLength={9} /><Field name="email" label="Email address" type="email" autoComplete="email" required /><PasswordField name="password" label="Create password" autoComplete="new-password" minLength={10} required /><PasswordField name="confirmPassword" label="Confirm password" autoComplete="new-password" minLength={10} required /><Button disabled={register.isPending}>{register.isPending ? 'Sending application…' : 'Submit application'} <ChevronRight size={16} /></Button>
+      <Field name="name" label="Full name" autoComplete="name" required minLength={2} /><Field name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="+254 7…" required minLength={9} /><Field name="email" label="Email address" type="email" autoComplete="email" required /><PasswordField name="password" label="Create password" autoComplete="new-password" minLength={10} maxLength={128} required /><PasswordField name="confirmPassword" label="Confirm password" autoComplete="new-password" minLength={10} maxLength={128} required /><Button disabled={register.isPending}>{register.isPending ? 'Sending application…' : 'Submit application'} <ChevronRight size={16} /></Button>
     </form><p className="muted" style={{ marginTop: 20, textAlign: 'center' }}>Already a partner? <Link href="/login" style={{ color: 'hsl(var(--primary))' }}>Sign in</Link></p></AuthFrame>;
 }
 function ForgotPassword() {
@@ -147,7 +150,7 @@ function ForgotPassword() {
 function ResetPassword() {
   const reset = useResetPassword(); const [loc, setLoc] = useLocation(); const [message, setMessage] = useState('');
   const tokenFromUrl = new URLSearchParams(window.location.search).get('token') || '';
-  return <AuthFrame intro="A fresh start for your partner account."><div className="eyebrow">ACCOUNT RECOVERY</div><h1 className="page-title">Choose a new password</h1><p className="muted">Use the secure reset token from your email.</p><form className="stack" style={{ marginTop: 20 }} onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const password = String(f.get('password')); if (password !== f.get('confirm')) { setMessage('Passwords do not match.'); return; } reset.mutate({ data: { token: String(f.get('token')), password } }, { onSuccess: () => { setMessage('Password updated. Please sign in.'); setTimeout(() => setLoc('/login'), 1200); }, onError: err => setMessage(errorText(err)) }); }}><Field name="token" label="Reset token" autoComplete="one-time-code" required minLength={32} defaultValue={tokenFromUrl} /><Field name="password" label="New password" type="password" autoComplete="new-password" required minLength={10} /><Field name="confirm" label="Confirm new password" type="password" autoComplete="new-password" required minLength={10} />{message && <div className="muted" role="status">{message}</div>}<Button disabled={reset.isPending}>{reset.isPending ? 'Updating…' : 'Save new password'}</Button></form></AuthFrame>;
+  return <AuthFrame intro="A fresh start for your partner account."><div className="eyebrow">ACCOUNT RECOVERY</div><h1 className="page-title">Choose a new password</h1><p className="muted">Use the secure reset token from your email.</p><form className="stack" style={{ marginTop: 20 }} onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const password = String(f.get('password')); if (password !== f.get('confirm')) { setMessage('Passwords do not match.'); return; } reset.mutate({ data: { token: String(f.get('token')), password } }, { onSuccess: () => { setMessage('Password updated. Please sign in.'); setTimeout(() => setLoc('/login'), 1200); }, onError: err => setMessage(errorText(err)) }); }}><Field name="token" label="Reset token" autoComplete="one-time-code" required minLength={32} defaultValue={tokenFromUrl} /><Field name="password" label="New password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} /><Field name="confirm" label="Confirm new password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />{message && <div className="muted" role="status">{message}</div>}<Button disabled={reset.isPending}>{reset.isPending ? 'Updating…' : 'Save new password'}</Button></form></AuthFrame>;
 }
 
 function ReferralCard({ code, baseUrl }: { code: string | null; baseUrl?: string }) {
@@ -332,6 +335,6 @@ function WhatsAppContact() {
     <FaWhatsapp aria-hidden="true" size={25} /><span>Chat with us</span>
   </a>;
 }
-function App() { return <QueryClientProvider client={queryClient}><FetchSetup /><ToastHost /><Router /><WhatsAppContact /></QueryClientProvider>; }
+function App() { return <QueryClientProvider client={queryClient}><FetchSetup /><ToastHost /><Router /></QueryClientProvider>; }
 export default App;
 
