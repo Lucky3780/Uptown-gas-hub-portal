@@ -11,6 +11,7 @@ export type AuthTokenGetter = () => Promise<string | null> | string | null;
 export type SessionFetchConfig = {
   csrfToken: string | null;
   credentials: RequestCredentials;
+  refreshCsrfToken?: () => Promise<string | null>;
 };
 
 const NO_BODY_STATUS = new Set([204, 205, 304]);
@@ -52,6 +53,17 @@ export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
 
 export function setSessionFetchConfig(config: SessionFetchConfig | null): void {
   _sessionFetchConfig = config;
+}
+
+async function refreshSessionCsrfToken(): Promise<string | null> {
+  const config = _sessionFetchConfig;
+  if (!config?.refreshCsrfToken) return config?.csrfToken ?? null;
+
+  const token = await config.refreshCsrfToken();
+  if (_sessionFetchConfig === config) {
+    _sessionFetchConfig = { ...config, csrfToken: token };
+  }
+  return token;
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -368,23 +380,46 @@ export async function customFetch<T = unknown>(
     }
   }
 
-  if (
-    _sessionFetchConfig?.csrfToken &&
-    !["GET", "HEAD", "OPTIONS"].includes(method)
-  ) {
-    headers.set("X-CSRF-Token", _sessionFetchConfig.csrfToken);
+  const isUnsafeMethod = !["GET", "HEAD", "OPTIONS"].includes(method);
+  let csrfToken = _sessionFetchConfig?.csrfToken ?? null;
+
+  if (isUnsafeMethod && !csrfToken && _sessionFetchConfig?.refreshCsrfToken) {
+    csrfToken = await refreshSessionCsrfToken();
+  }
+
+  if (isUnsafeMethod && csrfToken && !headers.has("X-CSRF-Token")) {
+    headers.set("X-CSRF-Token", csrfToken);
   }
 
   const requestInfo = { method, url: resolveUrl(input) };
-
-  const response = await fetch(input, {
+  const requestCredentials = _sessionFetchConfig
+    ? init.credentials ?? _sessionFetchConfig.credentials
+    : init.credentials;
+  const fetchOptions: RequestInit = {
     ...init,
     method,
     headers,
-    ...( _sessionFetchConfig
-      ? { credentials: init.credentials ?? _sessionFetchConfig.credentials }
-      : {}),
-  });
+    ...(requestCredentials ? { credentials: requestCredentials } : {}),
+  };
+
+  let response = await fetch(input, fetchOptions);
+
+  if (
+    response.status === 403 &&
+    isUnsafeMethod &&
+    _sessionFetchConfig?.refreshCsrfToken &&
+    !isRequest(input)
+  ) {
+    const freshCsrfToken = await refreshSessionCsrfToken();
+    if (freshCsrfToken && freshCsrfToken !== csrfToken) {
+      const retryHeaders = new Headers(headers);
+      retryHeaders.set("X-CSRF-Token", freshCsrfToken);
+      response = await fetch(input, {
+        ...fetchOptions,
+        headers: retryHeaders,
+      });
+    }
+  }
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);

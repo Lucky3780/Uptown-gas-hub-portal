@@ -16,18 +16,36 @@ import {
 import type { Affiliate, Commission, Notification, Payout, PortalUser, Refill, Tier } from '@workspace/api-client-react';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
-setBaseUrl(import.meta.env.VITE_API_URL?.trim() || null);
-setSessionFetchConfig({ csrfToken: null, credentials: 'include' });
+const apiBase = (import.meta.env.VITE_API_URL?.trim() || '').replace(/\/+$/, '');
+setBaseUrl(apiBase || null);
+const refreshCsrfToken = async (): Promise<string | null> => {
+  try {
+    const response = await fetch(`${apiBase}/api/auth/csrf`, { credentials: 'include', headers: { Accept: 'application/json' } });
+    if (!response.ok) return null;
+    const data = await response.json() as { token?: string };
+    const token = data.token ?? null;
+    setSessionFetchConfig({ csrfToken: token, credentials: 'include', refreshCsrfToken });
+    return token;
+  } catch { return null; }
+};
+setSessionFetchConfig({ csrfToken: null, credentials: 'include', refreshCsrfToken });
 const currency = (n?: number | null) => new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES', maximumFractionDigits: 0 }).format(n || 0);
 const date = (s?: string | null) => s ? new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(s)) : '—';
-const errorText = (e: unknown) => e instanceof Error ? e.message.replace(/^HTTP \d+[^:]*:\s*/, '') : 'Something went wrong. Please try again.';
+const errorText = (e: unknown) => {
+  if (!(e instanceof Error)) return 'Something went wrong. Please try again.';
+  const message = e.message.replace(/^HTTP \d+[^:]*:\s*/, '');
+  if (/csrf|security token|session expired/i.test(message)) return 'Your session expired. Please refresh the page and try again.';
+  return message;
+};
 const authPaths = ['/login', '/register', '/forgot-password', '/reset-password'];
 const brandLogo = `${import.meta.env.BASE_URL}images/logo.png`;
 
 function FetchSetup() {
   const token = useGetCsrfToken({ query: { queryKey: getGetCsrfTokenQueryKey(), staleTime: 5 * 60_000 } });
   useEffect(() => {
-    setSessionFetchConfig({ csrfToken: token.data?.token ?? null, credentials: 'include' });
+    if (token.data?.token) {
+      setSessionFetchConfig({ csrfToken: token.data.token, credentials: 'include', refreshCsrfToken });
+    }
   }, [token.data]);
   return null;
 }
