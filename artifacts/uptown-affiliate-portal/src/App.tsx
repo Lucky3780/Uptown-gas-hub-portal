@@ -17,6 +17,10 @@ import {
 import type { Affiliate, Commission, Notification, Payout, PortalUser, Refill, Tier } from '@workspace/api-client-react';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
+const initialPath = window.location.pathname;
+const initialNavigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+// Consume only the initial reload so later in-app login/signup navigation remains available.
+let returnHomeOnAuthReload = initialNavigation?.type === 'reload' && ['/login', '/register'].includes(initialPath);
 const apiBase = (import.meta.env.VITE_API_URL?.trim() || '').replace(/\/+$/, '');
 setBaseUrl(apiBase || null);
 const refreshCsrfToken = async (): Promise<string | null> => {
@@ -458,6 +462,11 @@ function Portal() {
     window.scrollTo(0, 0);
   }, [path]);
   useEffect(() => {
+    if (!returnHomeOnAuthReload) return;
+    returnHomeOnAuthReload = false;
+    setPath('/');
+  }, [setPath]);
+  useEffect(() => {
     if (userQuery.isLoading || isAuthPath || isHomePath) return;
     const user = userQuery.data;
     if (userQuery.isError || !user) {
@@ -471,7 +480,7 @@ function Portal() {
       setPath('/dashboard');
     }
   }, [isAuthPath, path, setPath, userQuery.data, userQuery.isError, userQuery.isLoading]);
-  if (isHomePath) return <HomePage />;
+  if (isHomePath || returnHomeOnAuthReload) return <HomePage />;
   if (isAuthPath) {
     if (path === '/login') return <Login />; if (path === '/register') return <Register />; if (path === '/forgot-password') return <ForgotPassword />; return <ResetPassword />;
   }
