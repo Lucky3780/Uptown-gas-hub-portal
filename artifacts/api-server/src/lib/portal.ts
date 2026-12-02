@@ -53,11 +53,22 @@ export async function queueNotification(
   message: string,
   transaction: Transaction | typeof db = db,
 ): Promise<void> {
+  const [affiliate] = await transaction
+    .select({ referralCode: affiliatesTable.referralCode })
+    .from(affiliatesTable)
+    .where(eq(affiliatesTable.id, affiliateId))
+    .limit(1);
+  if (!affiliate) {
+    throw new Error("Cannot queue a notification for an unknown affiliate.");
+  }
+  const messageWithReferralCode = message.includes(affiliate.referralCode)
+    ? message
+    : `${message}\n\nPartner referral code: ${affiliate.referralCode}`;
   await transaction.insert(notificationsTable).values({
     affiliateId,
     eventType,
     title,
-    message,
+    message: messageWithReferralCode,
     deliveryStatus: "queued",
   });
 }

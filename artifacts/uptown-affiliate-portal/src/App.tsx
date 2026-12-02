@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Switch, useLocation } from 'wouter';
-import { Activity, ArrowUpRight, BarChart3, Check, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Eye, EyeOff, Gauge, Home, LogIn, LogOut, Menu, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
+import { Activity, ArrowUpRight, BarChart3, Check, ChevronLeft, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Eye, EyeOff, Gauge, Home, LogIn, LogOut, Menu, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -42,7 +42,11 @@ const hasHttpStatus = (error: unknown, status: number) =>
   typeof error === 'object' && error !== null && 'status' in error && error.status === status;
 const authPaths = ['/login', '/register', '/forgot-password', '/reset-password'];
 const brandLogo = `${import.meta.env.BASE_URL}images/logo.png`;
-const whatsappOrderUrl = 'https://wa.me/254717189070?text=Hello+Uptown+Gas+Hub%2C+I+want+to+order+gas';
+const whatsappOrderUrl = (referralCode?: string | null) => {
+  const code = referralCode?.trim();
+  const message = `Hello Uptown Gas Hub, I want to order gas${code ? ` ${code}` : ''}`;
+  return `https://wa.me/254717189070?text=${encodeURIComponent(message)}`;
+};
 
 function FetchSetup() {
   const token = useGetCsrfToken({ query: { queryKey: getGetCsrfTokenQueryKey(), staleTime: 5 * 60_000 } });
@@ -76,6 +80,7 @@ const adminLinks = [{ href: '/dashboard', label: 'Overview', icon: Home }, { hre
 function Shell({ user, children }: { user: PortalUser; children: React.ReactNode }) {
   const [path, setPath] = useLocation(); const logout = useLogoutUser(); const query = useQueryClient();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
   const mobileMenuToggleRef = useRef<HTMLButtonElement>(null);
   const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
   const mobileMenuDialogRef = useRef<HTMLElement>(null);
@@ -119,11 +124,14 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
       window.removeEventListener('resize', closeOnDesktop);
     };
   }, [mobileMenuOpen]);
-  return <div className="shell">
-    <aside className="side"><div className="brand"><img className="brand-logo" src={brandLogo} alt="" width="52" height="52" /><span>uptown<br /><span style={{ fontSize: 10, letterSpacing: '.12em', opacity: .72 }}>GAS HUB</span></span></div>
+  return <div className={`shell ${sidebarHidden ? 'sidebar-hidden' : ''}`}>
+    <aside id="portal-sidebar" className="side"><div className="brand"><img className="brand-logo" src={brandLogo} alt="" width="52" height="52" /><span>uptown<br /><span style={{ fontSize: 10, letterSpacing: '.12em', opacity: .72 }}>GAS HUB</span></span></div>
       <div><div className="nav-label">Workspace</div><nav className="nav-group">{links.map(({ href, label, icon: Icon }) => <Link href={href} key={href} className={`nav-item ${path === href ? 'active' : ''}`}><Icon size={17} />{label}</Link>)}</nav></div>
       <div style={{ marginTop: 'auto' }}><div className="nav-label">Signed in as</div><div style={{ padding: '7px 12px 16px', fontWeight: 600, fontSize: 13 }}>{user.name}<div style={{ color: '#aab9d2', fontSize: 11, marginTop: 3 }}>{user.role === 'admin' ? 'Operations admin' : `${user.status} partner`}</div></div><button className="nav-item" onClick={doLogout}><LogOut size={16} /> Sign out</button></div>
     </aside>
+    <button className="desktop-sidebar-toggle" type="button" aria-label={sidebarHidden ? 'Show navigation' : 'Hide navigation'} aria-expanded={!sidebarHidden} aria-controls="portal-sidebar" title={sidebarHidden ? 'Show navigation' : 'Hide navigation'} onClick={() => setSidebarHidden(hidden => !hidden)}>
+      {sidebarHidden ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+    </button>
     <button ref={mobileMenuToggleRef} className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} aria-controls="portal-mobile-drawer" onClick={() => setMobileMenuOpen(true)}><Menu size={21} /></button>
     {mobileMenuOpen && <>
       <button className="mobile-drawer-backdrop" type="button" aria-label="Close navigation menu" onClick={closeMobileMenu} />
@@ -142,8 +150,13 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
         </div>
       </aside>
     </>}
-    <main className="main"><div className="row no-print" style={{ marginBottom: 20, justifyContent: 'flex-end' }}><HowItWorksButton /></div>{children}<footer className="portal-footer">Uptown Gas Hub · Gas at your doorstep 🚀 · 0717189070</footer></main>
-    <WhatsAppContact />
+    <main className="main">
+      <div className="row no-print portal-desktop-help" style={{ marginBottom: 20, justifyContent: 'flex-end' }}><HowItWorksButton /></div>
+      <div className="mobile-workspace-banner no-print"><span className="mobile-workspace-mark">UG</span><span><strong>{user.role === 'admin' ? 'OPERATIONS WORKSPACE' : 'PARTNER WORKSPACE'}</strong><small>Uptown Gas Hub · Gas at your doorstep</small></span><i aria-hidden="true" /></div>
+      {children}<footer className="portal-footer">Uptown Gas Hub · Gas at your doorstep 🚀 · 0717189070</footer>
+    </main>
+    <div className="portal-mobile-actions no-print"><HowItWorksButton /><WhatsAppContact referralCode={user.referralCode} compact /></div>
+    <WhatsAppContact className="desktop-whatsapp-contact" referralCode={user.referralCode} />
   </div>;
 }
 
@@ -157,6 +170,8 @@ function AuthFrame({ children, intro = 'Better energy, closer to home.', showHel
   </div></div>;
 }
 function HomePage() {
+  const referralCode = new URLSearchParams(window.location.search).get('ref');
+  const orderUrl = whatsappOrderUrl(referralCode);
   return <div className="home-page">
     <header className="home-header">
       <Link href="/" className="home-brand" aria-label="Uptown Gas Hub home"><img className="home-brand-logo" src={brandLogo} alt="" width="48" height="48" /><span>UPTOWN GAS HUB</span></Link>
@@ -172,7 +187,7 @@ function HomePage() {
           <h1>Order your next gas refill on WhatsApp.</h1>
           <p>Message Uptown Gas Hub to place your order. Start a chat with a ready-to-send message and coordinate directly with our team.</p>
           <div className="home-actions">
-            <a className="btn home-order-button" href={whatsappOrderUrl} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true" size={20} /> Order on WhatsApp</a>
+            <a className="btn home-order-button" href={orderUrl} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true" size={20} /> Order on WhatsApp</a>
             <Link href="/login" className="btn secondary home-partner-button"><LogIn size={16} /> Partner sign in</Link>
           </div>
           <p className="home-note">WhatsApp opens with your order message ready to send.</p>
@@ -180,7 +195,7 @@ function HomePage() {
         <div className="home-showcase">
           <div className="home-showcase-orbit" />
           <div className="home-showcase-brand"><img src={brandLogo} alt="" width="58" height="58" /><span>UPTOWN<br />GAS HUB</span></div>
-          <div className="home-showcase-message"><span>NEED A REFILL?</span><strong>Let’s get your order started.</strong><a href={whatsappOrderUrl} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true" size={18} /> Chat with us</a></div>
+          <div className="home-showcase-message"><span>NEED A REFILL?</span><strong>Let’s get your order started.</strong><a href={orderUrl} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true" size={18} /> Chat with us</a></div>
           <div className="home-showcase-phone">0717 189 070</div>
         </div>
       </section>
@@ -198,7 +213,7 @@ function HomePage() {
       </section>
     </main>
     <footer className="home-footer"><span>Uptown Gas Hub · Gas at your doorstep</span><Link href="/register">Become a partner</Link></footer>
-    <WhatsAppContact />
+    <WhatsAppContact referralCode={referralCode} />
   </div>;
 }
 function Login() {
@@ -365,10 +380,41 @@ function AdminPayouts() {
 function PayoutTable({ rows, admin, action }: { rows: Payout[]; admin?: boolean; action?: (p: Payout, status: 'approved' | 'rejected' | 'paid') => void }) { return <div className="table-wrap"><table><thead><tr>{admin && <th>Partner</th>}<th>Requested</th><th>Amount</th><th>Phone</th><th>Status</th><th>Reference / note</th><th>{admin ? 'Actions' : 'Date'}</th></tr></thead><tbody>{rows.map(p => <tr key={p.id}>{admin && <td><strong>{p.affiliateName}</strong></td>}<td>{date(p.createdAt)}</td><td><strong>{currency(p.amountKES)}</strong></td><td>{p.phone}</td><td><Status value={p.status} /></td><td>{p.transactionReference || p.rejectionReason || '—'}</td><td>{admin && p.status === 'pending' ? <div className="row"><button className="btn secondary" onClick={() => action?.(p, 'approved')}>Approve</button><button className="btn danger" onClick={() => action?.(p, 'rejected')}>Reject</button></div> : admin && p.status === 'approved' ? <button className="btn" onClick={() => action?.(p, 'paid')}>Mark paid</button> : date(p.paidAt || p.createdAt)}</td></tr>)}</tbody></table></div>; }
 
 function AffiliatesPage() {
-  const [filter, setFilter] = useState('pending'); const affiliates = useListAffiliates({ status: filter as 'pending' | 'approved' | 'rejected' | 'suspended' | 'all' }, { query: { queryKey: getListAffiliatesQueryKey({ status: filter as 'pending' | 'approved' | 'rejected' | 'suspended' | 'all' }) } });
+  const [filter, setFilter] = useState('pending'); const [search, setSearch] = useState('');
+  const affiliates = useListAffiliates({ status: filter as 'pending' | 'approved' | 'rejected' | 'suspended' | 'all' }, { query: { queryKey: getListAffiliatesQueryKey({ status: filter as 'pending' | 'approved' | 'rejected' | 'suspended' | 'all' }) } });
   const review = useReviewAffiliate(); const query = useQueryClient();
-  const act = (a: Affiliate, status: 'approved' | 'rejected' | 'suspended') => { const reason = status === 'rejected' || status === 'suspended' ? window.prompt(status === 'rejected' ? 'Reason for rejecting this application?' : 'Reason for suspending this partner?') || undefined : undefined; if (status !== 'approved' && !reason) return; review.mutate({ id: a.id, data: { status, reason } }, { onSuccess: () => { query.invalidateQueries({ queryKey: getListAffiliatesQueryKey() }); query.invalidateQueries({ queryKey: getGetDashboardQueryKey() }); notify(`Partner ${status}`); }, onError: e => notify(errorText(e)) }); };
-  return <div className="stack animate-in"><PageTitle label="OPERATIONS / PARTNER NETWORK" title="Affiliate applications" /><div className="card"><div className="section-head"><h2>Partner accounts</h2><select value={filter} onChange={e => setFilter(e.target.value)} style={{ width: 'auto' }}><option value="pending">Pending applications</option><option value="approved">Approved</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option><option value="all">All accounts</option></select></div>{affiliates.isLoading ? <div className="skeleton" /> : affiliates.isError ? <Failure message={errorText(affiliates.error)} retry={() => affiliates.refetch()} /> : affiliates.data?.length ? <div className="table-wrap"><table><thead><tr><th>Partner</th><th>Referral code</th><th>Status</th><th>Refills</th><th>Sales value</th><th>Commission</th><th>Joined</th><th>Review</th></tr></thead><tbody>{affiliates.data.map(a => <tr key={a.id}><td><strong>{a.name}</strong><div className="subtle">{a.email} · {a.phone || 'No phone'}</div></td><td><span className="referral-code">{a.referralCode}</span></td><td><Status value={a.status} /></td><td>{a.refillCount}</td><td>{currency(a.revenueKES)}</td><td>{currency(a.commissionKES)}</td><td>{date(a.createdAt)}</td><td><div className="row">{a.status === 'pending' && <><Button onClick={() => act(a, 'approved')}><Check size={14} /> Approve</Button><Button className="danger" onClick={() => act(a, 'rejected')}>Reject</Button></>}{a.status === 'approved' && <Button className="danger" onClick={() => act(a, 'suspended')}>Suspend</Button>}{a.status === 'suspended' && <Button onClick={() => act(a, 'approved')}>Reinstate</Button>}</div></td></tr>)}</tbody></table></div> : <Empty title={filter === 'pending' ? 'No applications waiting' : 'Nothing in this view'} text="Partner account updates will appear here." />}</div></div>;
+  const act = (a: Affiliate, status: 'approved' | 'rejected' | 'suspended') => {
+    const prompt = status === 'rejected'
+      ? `Reason for rejecting ${a.name} (${a.referralCode})?`
+      : status === 'suspended'
+        ? `Remove portal access for ${a.name} (${a.referralCode})? Their referral code and history will be kept. Enter a reason:`
+        : undefined;
+    const reason = prompt ? window.prompt(prompt) : undefined;
+    if (status !== 'approved' && !reason?.trim()) return;
+    review.mutate({ id: a.id, data: { status, reason: reason?.trim() } }, { onSuccess: () => {
+      query.invalidateQueries({ queryKey: getListAffiliatesQueryKey() });
+      query.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
+      notify(status === 'suspended' ? `Access removed for ${a.referralCode}; referral history retained` : `Partner ${status}`);
+    }, onError: e => notify(errorText(e)) });
+  };
+  const copyReferralLink = async (affiliate: Affiliate) => {
+    const url = `${window.location.origin}/?ref=${encodeURIComponent(affiliate.referralCode)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      notify(`Referral link copied for ${affiliate.referralCode}`);
+    } catch {
+      notify('Copy is not available on this device');
+    }
+  };
+  const visibleAffiliates = affiliates.data?.filter(affiliate => {
+    const queryText = search.trim().toLowerCase();
+    return !queryText || `${affiliate.name} ${affiliate.email} ${affiliate.referralCode}`.toLowerCase().includes(queryText);
+  }) ?? [];
+  return <div className="stack animate-in"><PageTitle label="OPERATIONS / PARTNER NETWORK" title="Affiliate applications" /><div className="card">
+    <div className="section-head"><h2>Partner accounts</h2></div>
+    <div className="affiliate-filters"><input className="input" type="search" aria-label="Search partners by name, email or referral code" placeholder="Search name, email or referral code" value={search} onChange={event => setSearch(event.target.value)} /><select aria-label="Filter partner status" value={filter} onChange={e => setFilter(e.target.value)}><option value="pending">Pending applications</option><option value="approved">Approved</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option><option value="all">All accounts</option></select></div>
+    {affiliates.isLoading ? <div className="skeleton" /> : affiliates.isError ? <Failure message={errorText(affiliates.error)} retry={() => affiliates.refetch()} /> : visibleAffiliates.length ? <div className="table-wrap"><table><thead><tr><th>Partner</th><th>Referral code</th><th>Status</th><th>Refills</th><th>Sales value</th><th>Commission</th><th>Joined</th><th>Actions</th></tr></thead><tbody>{visibleAffiliates.map(a => <tr key={a.id}><td><strong>{a.name}</strong><div className="subtle">{a.email} · {a.phone || 'No phone'}</div></td><td><div className="affiliate-code-cell"><span className="referral-code">{a.referralCode}</span><button type="button" className="btn ghost affiliate-copy-link" aria-label={`Copy referral link for ${a.referralCode}`} onClick={() => copyReferralLink(a)}><Clipboard size={13} /> Copy link</button></div></td><td><Status value={a.status} /></td><td>{a.refillCount}</td><td>{currency(a.revenueKES)}</td><td>{currency(a.commissionKES)}</td><td>{date(a.createdAt)}</td><td><div className="row affiliate-actions">{a.status === 'pending' && <><Button disabled={review.isPending} onClick={() => act(a, 'approved')}><Check size={14} /> Approve</Button><Button disabled={review.isPending} className="danger" onClick={() => act(a, 'rejected')}>Reject</Button></>}{a.status !== 'suspended' && <Button disabled={review.isPending} className="danger" onClick={() => act(a, 'suspended')}>Remove access</Button>}{a.status === 'suspended' && <Button disabled={review.isPending} onClick={() => act(a, 'approved')}>Reinstate</Button>}</div></td></tr>)}</tbody></table></div> : <Empty title={search ? 'No matching partners' : filter === 'pending' ? 'No applications waiting' : 'Nothing in this view'} text="Search by referral code, name or email, or choose another account status." />}
+  </div></div>;
 }
 function TierEditor({ tier, onSave, pending }: { tier: Tier; onSave: (tier: Tier, values: { thresholdMetric: 'refills' | 'revenue'; thresholdValue: number; commissionPerRefillKES: number; period: 'monthly' | 'lifetime'; active: boolean }) => void; pending: boolean }) {
   const [metric, setMetric] = useState<'refills' | 'revenue'>(tier.thresholdMetric); const [threshold, setThreshold] = useState(String(tier.thresholdValue)); const [commission, setCommission] = useState(String(tier.commissionPerRefillKES)); const [period, setPeriod] = useState<'monthly' | 'lifetime'>(tier.period); const [active, setActive] = useState(tier.active);
@@ -445,9 +491,9 @@ function Portal() {
 }
 function NotFoundInline({ goHome }: { goHome: () => void }) { return <div className="card empty"><h1 className="display">Page not found</h1><p>That page is not part of the partner workspace.</p><Button onClick={goHome}>Back to dashboard</Button></div>; }
 function Router() { return <Switch><Route path="/"><Portal /></Route><Route path="/:rest*"><Portal /></Route><Route><Portal /></Route></Switch>; }
-function WhatsAppContact() {
-  return <a className="whatsapp-contact" href={whatsappOrderUrl} target="_blank" rel="noopener noreferrer" aria-label="Chat with Uptown Gas Hub on WhatsApp">
-    <FaWhatsapp aria-hidden="true" size={25} /><span>Chat with us</span>
+function WhatsAppContact({ referralCode, className = '', compact = false }: { referralCode?: string | null; className?: string; compact?: boolean }) {
+  return <a className={`whatsapp-contact ${className}`} href={whatsappOrderUrl(referralCode)} target="_blank" rel="noopener noreferrer" aria-label="Chat with Uptown Gas Hub on WhatsApp">
+    <FaWhatsapp aria-hidden="true" size={25} /><span>{compact ? 'Order gas' : 'Chat with us'}</span>
   </a>;
 }
 function App() { return <QueryClientProvider client={queryClient}><FetchSetup /><ToastHost /><Router /></QueryClientProvider>; }
