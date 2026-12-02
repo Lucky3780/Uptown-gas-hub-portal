@@ -170,50 +170,45 @@ function AuthFrame({ children, intro = 'Better energy, closer to home.', showHel
   </div></div>;
 }
 function HomePage() {
-  const referralCode = new URLSearchParams(window.location.search).get('ref');
-  const orderUrl = whatsappOrderUrl(referralCode);
   return <div className="home-page">
     <header className="home-header">
       <Link href="/" className="home-brand" aria-label="Uptown Gas Hub home"><img className="home-brand-logo" src={brandLogo} alt="" width="48" height="48" /><span>UPTOWN GAS HUB</span></Link>
-      <nav className="home-nav" aria-label="Main navigation">
-        <Link href="/login" className="home-nav-login">Partner sign in</Link>
-        <Link href="/register" className="home-nav-join">Become a partner</Link>
-      </nav>
+      <nav className="home-nav" aria-label="Main navigation"><Link href="/login" className="home-nav-login">Partner sign in</Link></nav>
     </header>
     <main>
       <section className="home-hero">
         <div className="home-copy">
-          <div className="home-kicker"><span /> GAS AT YOUR DOORSTEP</div>
-          <h1>Order your next gas refill on WhatsApp.</h1>
-          <p>Message Uptown Gas Hub to place your order. Start a chat with a ready-to-send message and coordinate directly with our team.</p>
+          <div className="home-kicker"><span /> PARTNER PORTAL</div>
+          <h1>Grow your network.<br /><span>Track every refill.</span></h1>
+          <p>Your referrals and commissions, all in one place.</p>
           <div className="home-actions">
-            <a className="btn home-order-button" href={orderUrl} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true" size={20} /> Order on WhatsApp</a>
-            <Link href="/login" className="btn secondary home-partner-button"><LogIn size={16} /> Partner sign in</Link>
+            <Link href="/register" className="btn home-join-button"><Users size={17} /> Become a partner <ChevronRight size={16} /></Link>
           </div>
-          <p className="home-note">WhatsApp opens with your order message ready to send.</p>
+          <div className="home-proof-row"><span><Check size={15} /> Personal referral code</span><span><Check size={15} /> Clear earnings</span></div>
         </div>
-        <div className="home-showcase">
-          <div className="home-showcase-orbit" />
-          <div className="home-showcase-brand"><img src={brandLogo} alt="" width="58" height="58" /><span>UPTOWN<br />GAS HUB</span></div>
-          <div className="home-showcase-message"><span>NEED A REFILL?</span><strong>Let’s get your order started.</strong><a href={orderUrl} target="_blank" rel="noopener noreferrer"><FaWhatsapp aria-hidden="true" size={18} /> Chat with us</a></div>
-          <div className="home-showcase-phone">0717 189 070</div>
+        <div className="home-visual" aria-hidden="true">
+          <div className="home-visual-grid" />
+          <div className="home-visual-halo" />
+          <div className="home-orbit home-orbit-one" />
+          <div className="home-orbit home-orbit-two" />
+          <div className="home-cylinder">
+            <div className="home-cylinder-handle" />
+            <div className="home-cylinder-valve" />
+            <div className="home-cylinder-neck" />
+            <div className="home-cylinder-body">
+              <div className="home-cylinder-gloss" />
+              <div className="home-cylinder-mark"><img src={brandLogo} alt="" /><span>UPTOWN<br /><strong>GAS HUB</strong></span></div>
+              <div className="home-cylinder-band">CLEAN ENERGY · LOCAL CARE</div>
+            </div>
+            <div className="home-cylinder-base" />
+          </div>
+          <div className="home-float-card home-float-delivery"><span className="home-float-icon"><Activity size={17} /></span><span><strong>Partner network</strong><small>Track referrals</small></span><i /></div>
+          <div className="home-float-card home-float-safety"><span className="home-float-icon"><ShieldCheck size={17} /></span><span><strong>Your referral code</strong><small>Share your link</small></span></div>
+          <div className="home-float-card home-float-referrals"><Check size={18} /><span>REFILLS · COMMISSIONS</span><ChevronRight size={16} /></div>
         </div>
-      </section>
-      <section className="home-how">
-        <div className="home-section-heading"><span>STRAIGHTFORWARD ORDERING</span><h2>Three steps to get started</h2></div>
-        <div className="home-step-grid">
-          <article className="home-step"><span>01</span><h3>Open WhatsApp</h3><p>Tap the order button to start a chat with Uptown Gas Hub.</p></article>
-          <article className="home-step"><span>02</span><h3>Send your request</h3><p>Tell our team what you need for your gas refill.</p></article>
-          <article className="home-step"><span>03</span><h3>Coordinate with us</h3><p>Our team will follow up with you about your order.</p></article>
-        </div>
-      </section>
-      <section className="home-partner-cta">
-        <div><span>FOR OUR PARTNERS</span><h2>Refer customers and follow your progress.</h2><p>Sign in to your partner portal to manage referrals, activity and commissions.</p></div>
-        <Link href="/login" className="btn home-partner-button"><LogIn size={16} /> Go to partner sign in</Link>
       </section>
     </main>
-    <footer className="home-footer"><span>Uptown Gas Hub · Gas at your doorstep</span><Link href="/register">Become a partner</Link></footer>
-    <WhatsAppContact referralCode={referralCode} />
+    <footer className="home-footer"><span>Uptown Gas Hub</span></footer>
   </div>;
 }
 function Login() {
