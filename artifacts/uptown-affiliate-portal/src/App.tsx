@@ -85,7 +85,7 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
   const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
   const mobileMenuDialogRef = useRef<HTMLElement>(null);
   const links = user.role === 'admin' ? adminLinks : affiliateLinks;
-  const doLogout = () => logout.mutate(undefined, { onSuccess: () => { query.clear(); setPath('/login'); }, onError: e => notify(errorText(e)) });
+  const doLogout = () => logout.mutate(undefined, { onSuccess: () => { query.clear(); setPath('/'); }, onError: e => notify(errorText(e)) });
   const closeMobileMenu = () => {
     setMobileMenuOpen(false);
     mobileMenuToggleRef.current?.focus();
@@ -158,14 +158,12 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
   </div>;
 }
 
-function AuthFrame({ children, intro = 'Better energy, closer to home.', showHelp = true }: { children: React.ReactNode; intro?: string; showHelp?: boolean }) {
-  return <div className="auth-page"><div className="auth-frame">
-    <section className="auth-aside">
-      <Link href="/" className="auth-home-link" aria-label="Uptown Gas Hub home"><div className="brand" style={{ padding: 0 }}><img className="brand-logo" src={brandLogo} alt="" width="52" height="52" /> UPTOWN GAS HUB</div></Link>
-      <div className="auth-copy"><div className="eyebrow" style={{ color: '#b7c8e3' }}>LOCAL PARTNERS. REAL IMPACT.</div><h1 className="display" style={{ fontSize: 'clamp(34px,5.5vw,64px)', lineHeight: 1.03, margin: '17px 0', maxWidth: 570 }}>{intro}</h1><p style={{ color: '#c4d1e7', maxWidth: 400, lineHeight: 1.7 }}>Earn for connecting your neighbours with reliable LPG refills. Track every sale, commission and payout in one place.</p></div>
-    </section>
-    <section className="auth-form-panel">{showHelp && <div className="auth-help"><HowItWorksButton /></div>}<div className="auth-form-inner">{children}</div></section>
-  </div></div>;
+function AuthFrame({ children, showHelp = true }: { children: React.ReactNode; showHelp?: boolean }) {
+  return <div className="auth-page">
+    <header className="auth-header"><Link href="/" className="auth-home-link" aria-label="Uptown Gas Hub home"><img className="brand-logo" src={brandLogo} alt="" width="44" height="44" /><span>UPTOWN GAS HUB</span></Link></header>
+    {showHelp && <div className="auth-help"><HowItWorksButton /></div>}
+    <main className="auth-form-panel"><div className="auth-form-inner">{children}</div></main>
+  </div>;
 }
 function HomePage() {
   return <div className="home-page">
@@ -262,7 +260,7 @@ function PasswordField({ label, ...props }: Omit<React.InputHTMLAttributes<HTMLI
 }
 function Register() {
   const [loc, setLoc] = useLocation(); const register = useRegisterAffiliate(); const [notice, setNotice] = useState('');
-  return <AuthFrame showHelp={false} intro="Bring reliable refills to your corner."><div className="eyebrow">BECOME A PARTNER</div><h1 className="page-title">Your neighbourhood, your network.</h1><p className="muted" style={{ marginBottom: 22 }}>Apply in a few minutes. Our team reviews every new account.</p>
+  return <AuthFrame showHelp={false}><div className="eyebrow">BECOME A PARTNER</div><h1 className="page-title">Your neighbourhood, your network.</h1><p className="muted" style={{ marginBottom: 22 }}>Apply in a few minutes. Our team reviews every new account.</p>
     {notice && <div className="card" style={{ marginBottom: 14, color: 'hsl(var(--primary))' }}>{notice}</div>}
     <form className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const password = String(f.get('password')); if (password !== f.get('confirmPassword')) { setNotice('Your passwords do not match. Please check and try again.'); return; } setNotice(''); register.mutate({ data: { name: String(f.get('name')), email: String(f.get('email')), phone: String(f.get('phone')), password } }, { onSuccess: () => setNotice('Application received. You can sign in once an administrator approves your account.'), onError: err => setNotice(errorText(err)) }); }}>
       <Field name="name" label="Full name" autoComplete="name" required minLength={2} /><Field name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="+254 7…" required minLength={9} /><Field name="email" label="Email address" type="email" autoComplete="email" required /><PasswordField name="password" label="Create password" autoComplete="new-password" minLength={10} maxLength={128} required /><PasswordField name="confirmPassword" label="Confirm password" autoComplete="new-password" minLength={10} maxLength={128} required /><Button disabled={register.isPending}>{register.isPending ? 'Sending application…' : 'Submit application'} <ChevronRight size={16} /></Button>
@@ -270,12 +268,12 @@ function Register() {
 }
 function ForgotPassword() {
   const reset = useRequestPasswordReset(); const [done, setDone] = useState(false);
-  return <AuthFrame intro="Your partner account is always within reach."><div className="eyebrow">ACCOUNT RECOVERY</div><h1 className="page-title">Reset your password</h1><p className="muted" style={{ marginBottom: 22 }}>Enter the email on your account and we’ll send a reset link if it exists.</p>{done ? <div className="card">If that email is registered, a reset link is on its way.</div> : <form className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); reset.mutate({ data: { email: String(f.get('email')) } }, { onSuccess: () => setDone(true), onError: err => notify(errorText(err)) }); }}><Field name="email" label="Email address" type="email" autoComplete="email" required /><Button disabled={reset.isPending}>{reset.isPending ? 'Sending…' : 'Send reset link'}</Button></form>}<p className="muted" style={{ marginTop: 20 }}><Link href="/login">Return to sign in</Link></p></AuthFrame>;
+  return <AuthFrame><div className="eyebrow">ACCOUNT RECOVERY</div><h1 className="page-title">Reset your password</h1><p className="muted" style={{ marginBottom: 22 }}>Enter the email on your account and we’ll send a reset link if it exists.</p>{done ? <div className="card">If that email is registered, a reset link is on its way.</div> : <form className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); reset.mutate({ data: { email: String(f.get('email')) } }, { onSuccess: () => setDone(true), onError: err => notify(errorText(err)) }); }}><Field name="email" label="Email address" type="email" autoComplete="email" required /><Button disabled={reset.isPending}>{reset.isPending ? 'Sending…' : 'Send reset link'}</Button></form>}<p className="muted" style={{ marginTop: 20 }}><Link href="/login">Return to sign in</Link></p></AuthFrame>;
 }
 function ResetPassword() {
   const reset = useResetPassword(); const [loc, setLoc] = useLocation(); const [message, setMessage] = useState('');
   const tokenFromUrl = new URLSearchParams(window.location.search).get('token') || '';
-  return <AuthFrame intro="A fresh start for your partner account."><div className="eyebrow">ACCOUNT RECOVERY</div><h1 className="page-title">Choose a new password</h1><p className="muted">Use the secure reset token from your email.</p><form className="stack" style={{ marginTop: 20 }} onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const password = String(f.get('password')); if (password !== f.get('confirm')) { setMessage('Passwords do not match.'); return; } reset.mutate({ data: { token: String(f.get('token')), password } }, { onSuccess: () => { setMessage('Password updated. Please sign in.'); setTimeout(() => setLoc('/login'), 1200); }, onError: err => setMessage(errorText(err)) }); }}><Field name="token" label="Reset token" autoComplete="one-time-code" required minLength={32} defaultValue={tokenFromUrl} /><Field name="password" label="New password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} /><Field name="confirm" label="Confirm new password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />{message && <div className="muted" role="status">{message}</div>}<Button disabled={reset.isPending}>{reset.isPending ? 'Updating…' : 'Save new password'}</Button></form></AuthFrame>;
+  return <AuthFrame><div className="eyebrow">ACCOUNT RECOVERY</div><h1 className="page-title">Choose a new password</h1><p className="muted">Use the secure reset token from your email.</p><form className="stack" style={{ marginTop: 20 }} onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const password = String(f.get('password')); if (password !== f.get('confirm')) { setMessage('Passwords do not match.'); return; } reset.mutate({ data: { token: String(f.get('token')), password } }, { onSuccess: () => { setMessage('Password updated. Please sign in.'); setTimeout(() => setLoc('/login'), 1200); }, onError: err => setMessage(errorText(err)) }); }}><Field name="token" label="Reset token" autoComplete="one-time-code" required minLength={32} defaultValue={tokenFromUrl} /><Field name="password" label="New password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} /><Field name="confirm" label="Confirm new password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} />{message && <div className="muted" role="status">{message}</div>}<Button disabled={reset.isPending}>{reset.isPending ? 'Updating…' : 'Save new password'}</Button></form></AuthFrame>;
 }
 
 function ReferralCard({ code, baseUrl }: { code: string | null; baseUrl?: string }) {
@@ -447,13 +445,13 @@ function Portal() {
   const [path, setPath] = useLocation();
   const isHomePath = path === '/';
   const isAuthPath = authPaths.includes(path);
-  const userQuery = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey(), retry: false, enabled: !isAuthPath } });
+  const userQuery = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey(), retry: false, enabled: !isAuthPath && !isHomePath } });
   const health = useHealthCheck({ query: { staleTime: 60_000, enabled: !isAuthPath && !isHomePath } });
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [path]);
   useEffect(() => {
-    if (userQuery.isLoading || isAuthPath) return;
+    if (userQuery.isLoading || isAuthPath || isHomePath) return;
     const user = userQuery.data;
     if (userQuery.isError || !user) {
       if (path !== '/') setPath('/login');
@@ -466,12 +464,12 @@ function Portal() {
       setPath('/dashboard');
     }
   }, [isAuthPath, path, setPath, userQuery.data, userQuery.isError, userQuery.isLoading]);
+  if (isHomePath) return <HomePage />;
   if (isAuthPath) {
     if (path === '/login') return <Login />; if (path === '/register') return <Register />; if (path === '/forgot-password') return <ForgotPassword />; return <ResetPassword />;
   }
-  if (isHomePath && userQuery.isLoading) return <HomePage />;
   if (userQuery.isLoading) return <div className="main" style={{ maxWidth: 840, margin: 'auto', paddingTop: 100 }}><Loading /></div>;
-  if (userQuery.isError || !userQuery.data) return isHomePath ? <HomePage /> : <Login />;
+  if (userQuery.isError || !userQuery.data) return <Login />;
   const user = userQuery.data;
   if (user.status === 'pending' && user.role !== 'admin' && !['/', '/dashboard', '/sales'].includes(path)) return <div className="main" style={{ maxWidth: 840, margin: 'auto', paddingTop: 100 }}><Loading /></div>;
   if (path.startsWith('/admin/') && user.role !== 'admin') return <Shell user={user}><div className="card empty"><ShieldCheck size={26} /><strong>Administrator access required</strong><span>This workspace is reserved for operations administrators.</span></div></Shell>;
