@@ -23,6 +23,32 @@ const initialNavigation = performance.getEntriesByType('navigation')[0] as Perfo
 let returnHomeOnAuthReload = initialNavigation?.type === 'reload' && ['/login', '/register'].includes(initialPath);
 const apiBase = (import.meta.env.VITE_API_URL?.trim() || '').replace(/\/+$/, '');
 setBaseUrl(apiBase || null);
+const referralCodeStorageKey = 'uptown-signup-referral-code';
+let referralCodeFromLink = new URLSearchParams(window.location.search).get('ref')?.trim() || '';
+if (referralCodeFromLink) {
+  try {
+    window.sessionStorage.setItem(referralCodeStorageKey, referralCodeFromLink);
+  } catch (error) {
+    console.error('Could not preserve the referral code for registration', error);
+  }
+}
+function getSignupReferralCode() {
+  if (referralCodeFromLink) return referralCodeFromLink.toUpperCase();
+  try {
+    return window.sessionStorage.getItem(referralCodeStorageKey)?.trim().toUpperCase() || '';
+  } catch (error) {
+    console.error('Could not read the saved referral code for registration', error);
+    return '';
+  }
+}
+function clearSignupReferralCode() {
+  referralCodeFromLink = '';
+  try {
+    window.sessionStorage.removeItem(referralCodeStorageKey);
+  } catch (error) {
+    console.error('Could not clear the saved referral code after registration', error);
+  }
+}
 const refreshCsrfToken = async (): Promise<string | null> => {
   try {
     const response = await fetch(`${apiBase}/api/auth/csrf`, { credentials: 'include', headers: { Accept: 'application/json' } });
@@ -88,7 +114,11 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
   const mobileMenuToggleRef = useRef<HTMLButtonElement>(null);
   const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
   const mobileMenuDialogRef = useRef<HTMLElement>(null);
-  const links = user.role === 'admin' ? adminLinks : affiliateLinks;
+  const links = user.role === 'admin'
+    ? adminLinks
+    : user.status === 'approved'
+      ? affiliateLinks
+      : affiliateLinks.slice(0, 1);
   const doLogout = () => logout.mutate(undefined, { onSuccess: () => { query.clear(); setPath('/'); }, onError: e => notify(errorText(e)) });
   const closeMobileMenu = () => {
     setMobileMenuOpen(false);
@@ -270,11 +300,11 @@ function PasswordField({ label, ...props }: Omit<React.InputHTMLAttributes<HTMLI
   return <label className="password-field">{label}<div className="password-input"><input className="input" {...props} type={visible ? 'text' : 'password'} /><button className="password-toggle" type="button" onClick={() => setVisible(value => !value)} aria-label={visible ? 'Hide password' : 'Show password'} aria-pressed={visible}>{visible ? <EyeOff size={17} /> : <Eye size={17} />}</button></div></label>;
 }
 function Register() {
-  const [loc, setLoc] = useLocation(); const register = useRegisterAffiliate(); const [notice, setNotice] = useState('');
+  const [loc, setLoc] = useLocation(); const register = useRegisterAffiliate(); const [notice, setNotice] = useState(''); const formRef = useRef<HTMLFormElement>(null); const [referralCode, setReferralCode] = useState(getSignupReferralCode);
   return <AuthFrame showHelp={false}><div className="eyebrow">BECOME A PARTNER</div><h1 className="page-title">Your neighbourhood, your network.</h1><p className="muted" style={{ marginBottom: 22 }}>Apply in a few minutes. Our team reviews every new account.</p>
     {notice && <div className="card" style={{ marginBottom: 14, color: 'hsl(var(--primary))' }}>{notice}</div>}
-    <form className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const password = String(f.get('password')); if (password !== f.get('confirmPassword')) { setNotice('Your passwords do not match. Please check and try again.'); return; } setNotice(''); register.mutate({ data: { name: String(f.get('name')), email: String(f.get('email')), phone: String(f.get('phone')), password } }, { onSuccess: () => setNotice('Application received. You can sign in once an administrator approves your account.'), onError: err => setNotice(errorText(err)) }); }}>
-      <Field name="name" label="Full name" autoComplete="name" required minLength={2} /><Field name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="+254 7…" required minLength={9} /><Field name="email" label="Email address" type="email" autoComplete="email" required /><PasswordField name="password" label="Create password" autoComplete="new-password" minLength={10} maxLength={128} required /><PasswordField name="confirmPassword" label="Confirm password" autoComplete="new-password" minLength={10} maxLength={128} required /><Button disabled={register.isPending}>{register.isPending ? 'Sending application…' : 'Submit application'} <ChevronRight size={16} /></Button>
+    <form ref={formRef} className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const password = String(f.get('password')); if (password !== f.get('confirmPassword')) { setNotice('Your passwords do not match. Please check and try again.'); return; } setNotice(''); const enteredReferralCode = String(f.get('referralCode') || '').trim(); register.mutate({ data: { name: String(f.get('name')), email: String(f.get('email')), phone: String(f.get('phone')), password, referralCode: enteredReferralCode || undefined } }, { onSuccess: () => { formRef.current?.reset(); setReferralCode(''); clearSignupReferralCode(); setNotice('Application received. You can sign in once an administrator approves your account.'); }, onError: err => setNotice(errorText(err)) }); }}>
+      <Field name="name" label="Full name" autoComplete="name" required minLength={2} /><Field name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="+254 7…" required minLength={9} /><Field name="email" label="Email address" type="email" autoComplete="email" required /><Field name="referralCode" label="Referral code (optional)" placeholder="Enter a code or open a referral link" autoCapitalize="characters" maxLength={32} value={referralCode} onChange={event => setReferralCode(event.target.value)} /><PasswordField name="password" label="Create password" autoComplete="new-password" minLength={10} maxLength={128} required /><PasswordField name="confirmPassword" label="Confirm password" autoComplete="new-password" minLength={10} maxLength={128} required /><Button disabled={register.isPending}>{register.isPending ? 'Sending application…' : 'Submit application'} <ChevronRight size={16} /></Button>
     </form><p className="muted" style={{ marginTop: 20, textAlign: 'center' }}>Already a partner? <Link href="/login" style={{ color: 'hsl(var(--primary))' }}>Sign in</Link></p></AuthFrame>;
 }
 function ForgotPassword() {
@@ -318,7 +348,7 @@ function DashboardPage({ user }: { user: PortalUser }) {
   return <div className="stack animate-in"><PageTitle label={admin ? 'OPERATIONS DESK' : `GOOD TO SEE YOU, ${d.account.name.split(' ')[0].toUpperCase()}`} title={admin ? 'Today at Uptown' : 'Your partner hub'} trailing={admin && <Button className="secondary" onClick={() => { /* export is available from the sales workspace */ window.location.assign('/sales'); }}><Download size={13} /> Sales workspace</Button>} />
     <TargetBanner target={monthTarget} />
     {admin ? <><div className="grid-stats"><Metric label="New applications" value={String(d.admin?.pendingAffiliates || 0)} foot="Awaiting your review" icon={Users} /><Metric label="Refills to review" value={String(d.admin?.pendingRefills || 0)} foot="Pending approval" icon={Activity} /><Metric label="Payouts to review" value={String(d.admin?.pendingPayouts || 0)} foot="Partner requests" icon={Wallet} /><Metric label="Revenue this month" value={currency(d.admin?.monthRevenueKES)} foot={`${currency(d.admin?.monthCommissionKES)} in commissions`} icon={BarChart3} /></div><ProgressPanel title="Monthly target progress" count={monthCount} target={monthTarget} note="Approved refills recorded across the network this calendar month." /></>
-      : <><ReferralCard code={d.account.referralCode} baseUrl={base} /><div className="grid-stats"><Metric label="Approved refills" value={String(stats.refillCount)} foot="All-time partner total" icon={Activity} /><Metric label="Neighbourhood sales" value={currency(stats.revenueKES)} foot="From approved refills" icon={BarChart3} /><Metric label="Commission earned" value={currency(stats.commissionKES)} foot="Approved refill earnings" icon={ArrowUpRight} /><Metric label="Available to withdraw" value={currency(stats.availableKES)} foot={`Minimum payout ${currency(stats.minimumPayoutKES)}`} icon={Wallet} /></div><ProgressPanel title="Invite progress" count={monthCount} target={monthTarget} note="Every approved refill using your code moves this progress line forward." /><div className="card"><div className="section-head"><h2>Your next milestone</h2><span className="pill approved">{stats.currentTier || 'Starter'} tier</span></div><p className="muted">{stats.nextTier ? `Keep the momentum going toward ${stats.nextTier}.` : 'You are at the highest available tier.'}</p><div className="progress"><i style={{ width: `${Math.max(0, Math.min(100, stats.tierProgress || 0))}%` }} /></div><div className="row subtle" style={{ marginTop: 9 }}><span>{stats.nextTier ? `Approved refills toward ${stats.nextTier}` : 'Top tier progress'}</span><strong>{Math.round(stats.tierProgress || 0)}%</strong></div><p className="subtle" style={{ margin: '8px 0 0' }}>Approved refills and their sales value determine your tier; pending refills wait for review.</p></div></>}
+      : <><ReferralCard code={d.account.referralCode} baseUrl={base} /><div className="grid-stats"><Metric label="People referred" value={String(stats.referralCount)} foot="Applications linked to your referral code" icon={Users} /><Metric label="Approved refills" value={String(stats.refillCount)} foot="All-time partner total" icon={Activity} /><Metric label="Neighbourhood sales" value={currency(stats.revenueKES)} foot="From approved refills" icon={BarChart3} /><Metric label="Commission earned" value={currency(stats.commissionKES)} foot="Approved refill earnings" icon={ArrowUpRight} /><Metric label="Available to withdraw" value={currency(stats.availableKES)} foot={`Minimum payout ${currency(stats.minimumPayoutKES)}`} icon={Wallet} /></div><ProgressPanel title="Invite progress" count={monthCount} target={monthTarget} note="Every approved refill using your code moves this progress line forward." /><div className="card"><div className="section-head"><h2>Your next milestone</h2><span className="pill approved">{stats.currentTier || 'Starter'} tier</span></div><p className="muted">{stats.nextTier ? `Keep the momentum going toward ${stats.nextTier}.` : 'You are at the highest available tier.'}</p><div className="progress"><i style={{ width: `${Math.max(0, Math.min(100, stats.tierProgress || 0))}%` }} /></div><div className="row subtle" style={{ marginTop: 9 }}><span>{stats.nextTier ? `Approved refills toward ${stats.nextTier}` : 'Top tier progress'}</span><strong>{Math.round(stats.tierProgress || 0)}%</strong></div><p className="subtle" style={{ margin: '8px 0 0' }}>Approved refills and their sales value determine your tier; pending refills wait for review.</p></div></>}
     <div className="grid-stats" style={{ gridTemplateColumns: 'minmax(0,1.4fr) minmax(260px,.8fr)' }}>
       <section className="card"><div className="section-head"><h2>{admin ? 'Latest refill activity' : 'Recent refills'}</h2><Link href="/sales" className="subtle" style={{ color: 'hsl(var(--primary))' }}>View all →</Link></div>{d.recentRefills.length ? <RefillTable rows={d.recentRefills.slice(0, 5)} /> : <Empty title="Your story starts here" text="Once a refill is submitted and approved, it will appear here." />}</section>
       <section className="card"><div className="section-head"><h2>Partner leaderboard</h2><select value={period} onChange={e => setPeriod(e.target.value as typeof period)} style={{ width: 'auto', fontSize: 11 }}><option value="week">This week</option><option value="month">This month</option><option value="all_time">All time</option></select></div>{leaderboard.isLoading ? <div className="skeleton" /> : <div className="stack" style={{ gap: 8 }}>{leaders.map((l, i) => <div key={l.affiliateId} className="row" style={{ padding: '8px 0', borderBottom: '1px solid hsl(var(--border))' }}><div className="row" style={{ justifyContent: 'flex-start' }}><strong className="display" style={{ color: i === 0 ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))', width: 24 }}>0{l.rank}</strong><span><strong style={{ fontSize: 13 }}>{l.name}</strong><div className="subtle">{l.tierName}</div></span></div><strong>{l.refillCount} refills</strong></div>)}</div>}<Link href="/leaderboard" className="btn ghost" style={{ width: '100%', textDecoration: 'none', marginTop: 14 }}>See full rankings</Link></section>
@@ -419,7 +449,7 @@ function AffiliatesPage() {
   return <div className="stack animate-in"><PageTitle label="OPERATIONS / PARTNER NETWORK" title="Affiliate applications" /><div className="card">
     <div className="section-head"><h2>Partner accounts</h2></div>
     <div className="affiliate-filters"><input className="input" type="search" aria-label="Search partners by name, email or referral code" placeholder="Search name, email or referral code" value={search} onChange={event => setSearch(event.target.value)} /><select aria-label="Filter partner status" value={filter} onChange={e => setFilter(e.target.value)}><option value="pending">Pending applications</option><option value="approved">Approved</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option><option value="all">All accounts</option></select></div>
-    {affiliates.isLoading ? <div className="skeleton" /> : affiliates.isError ? <Failure message={errorText(affiliates.error)} retry={() => affiliates.refetch()} /> : visibleAffiliates.length ? <div className="table-wrap"><table><thead><tr><th>Partner</th><th>Referral code</th><th>Status</th><th>Refills</th><th>Sales value</th><th>Commission</th><th>Joined</th><th>Actions</th></tr></thead><tbody>{visibleAffiliates.map(a => <tr key={a.id}><td><strong>{a.name}</strong><div className="subtle">{a.email} · {a.phone || 'No phone'}</div></td><td><div className="affiliate-code-cell"><span className="referral-code">{a.referralCode}</span><button type="button" className="btn ghost affiliate-copy-link" aria-label={`Copy referral link for ${a.referralCode}`} onClick={() => copyReferralLink(a)}><Clipboard size={13} /> Copy link</button></div></td><td><Status value={a.status} /></td><td>{a.refillCount}</td><td>{currency(a.revenueKES)}</td><td>{currency(a.commissionKES)}</td><td>{date(a.createdAt)}</td><td><div className="row affiliate-actions">{a.status === 'pending' && <><Button disabled={review.isPending} onClick={() => act(a, 'approved')}><Check size={14} /> Approve</Button><Button disabled={review.isPending} className="danger" onClick={() => act(a, 'rejected')}>Reject</Button></>}{a.status !== 'suspended' && <Button disabled={review.isPending} className="danger" onClick={() => act(a, 'suspended')}>Remove access</Button>}{a.status === 'suspended' && <Button disabled={review.isPending} onClick={() => act(a, 'approved')}>Reinstate</Button>}</div></td></tr>)}</tbody></table></div> : <Empty title={search ? 'No matching partners' : filter === 'pending' ? 'No applications waiting' : 'Nothing in this view'} text="Search by referral code, name or email, or choose another account status." />}
+    {affiliates.isLoading ? <div className="skeleton" /> : affiliates.isError ? <Failure message={errorText(affiliates.error)} retry={() => affiliates.refetch()} /> : visibleAffiliates.length ? <div className="table-wrap"><table><thead><tr><th>Partner</th><th>Referral code</th><th>Referred by</th><th>People referred</th><th>Status</th><th>Refills</th><th>Sales value</th><th>Commission</th><th>Joined</th><th>Actions</th></tr></thead><tbody>{visibleAffiliates.map(a => <tr key={a.id}><td><strong>{a.name}</strong><div className="subtle">{a.email} · {a.phone || 'No phone'}</div></td><td><div className="affiliate-code-cell"><span className="referral-code">{a.referralCode}</span><button type="button" className="btn ghost affiliate-copy-link" aria-label={`Copy referral link for ${a.referralCode}`} onClick={() => copyReferralLink(a)}><Clipboard size={13} /> Copy link</button></div></td><td>{a.referredByReferralCode || '—'}</td><td>{a.referralCount}</td><td><Status value={a.status} /></td><td>{a.refillCount}</td><td>{currency(a.revenueKES)}</td><td>{currency(a.commissionKES)}</td><td>{date(a.createdAt)}</td><td><div className="row affiliate-actions">{a.status === 'pending' && <><Button disabled={review.isPending} onClick={() => act(a, 'approved')}><Check size={14} /> Approve</Button><Button disabled={review.isPending} className="danger" onClick={() => act(a, 'rejected')}>Reject</Button></>}{a.status !== 'suspended' && <Button disabled={review.isPending} className="danger" onClick={() => act(a, 'suspended')}>Remove access</Button>}{a.status === 'suspended' && <Button disabled={review.isPending} onClick={() => act(a, 'approved')}>Reinstate</Button>}</div></td></tr>)}</tbody></table></div> : <Empty title={search ? 'No matching partners' : filter === 'pending' ? 'No applications waiting' : 'Nothing in this view'} text="Search by referral code, name or email, or choose another account status." />}
   </div></div>;
 }
 function TierEditor({ tier, onSave, pending }: { tier: Tier; onSave: (tier: Tier, values: { thresholdMetric: 'refills' | 'revenue'; thresholdValue: number; commissionPerRefillKES: number; period: 'monthly' | 'lifetime'; active: boolean }) => void; pending: boolean }) {
@@ -474,7 +504,7 @@ function Portal() {
       return;
     }
     if (
-      (user.status === 'pending' && user.role !== 'admin' && !['/', '/dashboard', '/sales'].includes(path)) ||
+      (user.status === 'pending' && user.role !== 'admin' && path !== '/dashboard') ||
       (path.startsWith('/admin/') && user.role !== 'admin')
     ) {
       setPath('/dashboard');
@@ -487,7 +517,7 @@ function Portal() {
   if (userQuery.isLoading) return <div className="main" style={{ maxWidth: 840, margin: 'auto', paddingTop: 100 }}><Loading /></div>;
   if (userQuery.isError || !userQuery.data) return <Login />;
   const user = userQuery.data;
-  if (user.status === 'pending' && user.role !== 'admin' && !['/', '/dashboard', '/sales'].includes(path)) return <div className="main" style={{ maxWidth: 840, margin: 'auto', paddingTop: 100 }}><Loading /></div>;
+  if (user.status === 'pending' && user.role !== 'admin' && path !== '/dashboard') return <div className="main" style={{ maxWidth: 840, margin: 'auto', paddingTop: 100 }}><Loading /></div>;
   if (path.startsWith('/admin/') && user.role !== 'admin') return <Shell user={user}><div className="card empty"><ShieldCheck size={26} /><strong>Administrator access required</strong><span>This workspace is reserved for operations administrators.</span></div></Shell>;
   let view: React.ReactNode = <NotFoundInline goHome={() => setPath('/dashboard')} />;
   if (path === '/' || path === '/dashboard') view = <DashboardPage user={user} />;

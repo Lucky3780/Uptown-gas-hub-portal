@@ -52,13 +52,17 @@ export const registerAffiliateBodyPasswordMax = 128;
 export const registerAffiliateBodyPhoneMin = 9;
 export const registerAffiliateBodyPhoneMax = 20;
 
+export const registerAffiliateBodyReferralCodeMin = 3;
+export const registerAffiliateBodyReferralCodeMax = 32;
+
 
 
 export const RegisterAffiliateBody = zod.object({
   "name": zod.string().min(registerAffiliateBodyNameMin).max(registerAffiliateBodyNameMax),
   "email": zod.email(),
   "password": zod.string().min(registerAffiliateBodyPasswordMin).max(registerAffiliateBodyPasswordMax),
-  "phone": zod.string().min(registerAffiliateBodyPhoneMin).max(registerAffiliateBodyPhoneMax)
+  "phone": zod.string().min(registerAffiliateBodyPhoneMin).max(registerAffiliateBodyPhoneMax),
+  "referralCode": zod.string().min(registerAffiliateBodyReferralCodeMin).max(registerAffiliateBodyReferralCodeMax).optional()
 })
 
 export const RegisterAffiliateResponse = zod.object({
@@ -169,7 +173,8 @@ export const GetDashboardResponse = zod.object({
   "currentTier": zod.string(),
   "nextTier": zod.string().nullable(),
   "tierProgress": zod.number(),
-  "minimumPayoutKES": zod.int()
+  "minimumPayoutKES": zod.int(),
+  "referralCount": zod.int()
 }),
   "recentRefills": zod.array(zod.object({
   "id": zod.uuid(),
@@ -371,7 +376,9 @@ export const ListAffiliatesResponseItem = zod.object({
   "email": zod.email(),
   "phone": zod.string().nullable(),
   "referralCode": zod.string(),
+  "referredByReferralCode": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'rejected', 'suspended']),
+  "referralCount": zod.int(),
   "refillCount": zod.int(),
   "revenueKES": zod.int(),
   "commissionKES": zod.int(),
@@ -405,7 +412,9 @@ export const ReviewAffiliateResponse = zod.object({
   "email": zod.email(),
   "phone": zod.string().nullable(),
   "referralCode": zod.string(),
+  "referredByReferralCode": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'rejected', 'suspended']),
+  "referralCount": zod.int(),
   "refillCount": zod.int(),
   "revenueKES": zod.int(),
   "commissionKES": zod.int(),

@@ -186,13 +186,18 @@ export function passwordResetTokenHash(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "23505"
-  );
+export function isUniqueViolation(error: unknown, constraint?: string): boolean {
+  let current = error;
+  const seen = new Set<object>();
+  while (typeof current === "object" && current !== null && !seen.has(current)) {
+    seen.add(current);
+    if ("code" in current && current.code === "23505") {
+      return constraint === undefined ||
+        ("constraint" in current && current.constraint === constraint);
+    }
+    current = "cause" in current ? current.cause : undefined;
+  }
+  return false;
 }
 
 export async function auditSnapshot(

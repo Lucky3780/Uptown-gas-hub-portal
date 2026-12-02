@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
-import { and, asc, count, desc, eq, gte, inArray, lt, sql, sum } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, lt, sql, sum } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import {
   db,
   affiliatesTable,
@@ -94,6 +95,7 @@ async function allRefills(status?: "pending" | "approved" | "voided" | "all") {
 }
 
 async function getAffiliateList() {
+  const referringAffiliate = alias(affiliatesTable, "referring_affiliate");
   const rows = await db
     .select({
       id: affiliatesTable.id,
@@ -102,11 +104,16 @@ async function getAffiliateList() {
       email: usersTable.email,
       phone: usersTable.phone,
       referralCode: affiliatesTable.referralCode,
+      referredByReferralCode: referringAffiliate.referralCode,
       status: usersTable.status,
       createdAt: usersTable.createdAt,
     })
     .from(affiliatesTable)
     .innerJoin(usersTable, eq(affiliatesTable.userId, usersTable.id))
+    .leftJoin(
+      referringAffiliate,
+      eq(affiliatesTable.referredByAffiliateId, referringAffiliate.id),
+    )
     .orderBy(desc(usersTable.createdAt));
   const totalsByAffiliate = new Map<string, { count: number; revenue: number }>();
   const aggregates = await db
@@ -123,6 +130,20 @@ async function getAffiliateList() {
       count: Number(aggregate.refillCount),
       revenue: Number(aggregate.revenueKES ?? 0),
     });
+  }
+  const referralAggregates = await db
+    .select({
+      affiliateId: affiliatesTable.referredByAffiliateId,
+      referralCount: count(),
+    })
+    .from(affiliatesTable)
+    .where(isNotNull(affiliatesTable.referredByAffiliateId))
+    .groupBy(affiliatesTable.referredByAffiliateId);
+  const referralCounts = new Map<string, number>();
+  for (const aggregate of referralAggregates) {
+    if (aggregate.affiliateId) {
+      referralCounts.set(aggregate.affiliateId, Number(aggregate.referralCount));
+    }
   }
   const commissions = await db
     .select({
@@ -151,6 +172,7 @@ async function getAffiliateList() {
     return {
       ...row,
       refillCount: totals?.count ?? 0,
+      referralCount: referralCounts.get(row.id) ?? 0,
       revenueKES: totals?.revenue ?? 0,
       commissionKES: commission?.commission ?? 0,
       availableKES: commission?.available ?? 0,

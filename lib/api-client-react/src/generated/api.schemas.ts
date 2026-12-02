@@ -66,6 +66,11 @@ export interface RegisterInput {
      * @maxLength 20
      */
   phone: string;
+  /**
+     * @minLength 3
+     * @maxLength 32
+     */
+  referralCode?: string;
 }
 
 export interface LoginInput {
@@ -104,6 +109,7 @@ export interface DashboardStats {
   nextTier: string | null;
   tierProgress: number;
   minimumPayoutKES: number;
+  referralCount: number;
 }
 
 export type RefillStatus = typeof RefillStatus[keyof typeof RefillStatus];
@@ -181,7 +187,10 @@ export interface Affiliate {
   /** @nullable */
   phone: string | null;
   referralCode: string;
+  /** @nullable */
+  referredByReferralCode: string | null;
   status: AffiliateStatus;
+  referralCount: number;
   refillCount: number;
   revenueKES: number;
   commissionKES: number;

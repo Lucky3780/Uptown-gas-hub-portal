@@ -19,4 +19,5 @@ export interface DashboardStats {
   nextTier: string | null;
   tierProgress: number;
   minimumPayoutKES: number;
+  referralCount: number;
 }

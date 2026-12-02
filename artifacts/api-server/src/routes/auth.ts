@@ -82,8 +82,31 @@ router.post(
     }
 
     const email = normalizeEmail(parsed.data.email);
-    const passwordHash = await hashPassword(parsed.data.password);
     try {
+      let referredByAffiliateId: string | null = null;
+      const referralCode = parsed.data.referralCode?.trim().toUpperCase();
+      if (referralCode) {
+        const [referrer] = await db
+          .select({ id: affiliatesTable.id })
+          .from(affiliatesTable)
+          .innerJoin(usersTable, eq(affiliatesTable.userId, usersTable.id))
+          .where(
+            and(
+              eq(affiliatesTable.referralCode, referralCode),
+              eq(usersTable.status, "approved"),
+            ),
+          )
+          .limit(1);
+        if (!referrer) {
+          res.status(400).json({
+            error: "That referral code is invalid or inactive. Check the code or leave it blank.",
+          });
+          return;
+        }
+        referredByAffiliateId = referrer.id;
+      }
+
+      const passwordHash = await hashPassword(parsed.data.password);
       let created:
         | { user: typeof usersTable.$inferSelect; affiliate: typeof affiliatesTable.$inferSelect }
         | undefined;
@@ -103,7 +126,11 @@ router.post(
               .returning();
             const [affiliate] = await tx
               .insert(affiliatesTable)
-              .values({ userId: user.id, referralCode: makeReferralCode(user.name) })
+              .values({
+                userId: user.id,
+                referralCode: makeReferralCode(user.name),
+                referredByAffiliateId,
+              })
               .returning();
             await writeAudit(
               null,
@@ -118,7 +145,12 @@ router.post(
           });
           break;
         } catch (error) {
-          if (!isUniqueViolation(error) || attempt === 4) throw error;
+          if (
+            !isUniqueViolation(error, "affiliates_referral_code_unique") ||
+            attempt === 4
+          ) {
+            throw error;
+          }
         }
       }
       if (!created) throw new Error("Could not assign a unique referral code.");

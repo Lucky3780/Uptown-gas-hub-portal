@@ -15,7 +15,10 @@ export interface Affiliate {
   /** @nullable */
   phone: string | null;
   referralCode: string;
+  /** @nullable */
+  referredByReferralCode: string | null;
   status: AffiliateStatus;
+  referralCount: number;
   refillCount: number;
   revenueKES: number;
   commissionKES: number;

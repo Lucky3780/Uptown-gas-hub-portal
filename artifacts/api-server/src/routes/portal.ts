@@ -343,6 +343,7 @@ router.get("/dashboard", requireAuth, async (req, res): Promise<void> => {
         nextTier: null,
         tierProgress: 100,
         minimumPayoutKES: settings.minimumPayoutKES,
+        referralCount: 0,
       },
       recentRefills,
       leaderboard,
@@ -356,6 +357,15 @@ router.get("/dashboard", requireAuth, async (req, res): Promise<void> => {
     };
     res.json(GetDashboardResponse.parse(payload));
     return;
+  }
+
+  let referralCount = 0;
+  if (account.affiliateId) {
+    const [referrals] = await db
+      .select({ value: count() })
+      .from(affiliatesTable)
+      .where(eq(affiliatesTable.referredByAffiliateId, account.affiliateId));
+    referralCount = Number(referrals?.value ?? 0);
   }
 
   if (account.status !== "approved" || !account.affiliateId) {
@@ -374,6 +384,7 @@ router.get("/dashboard", requireAuth, async (req, res): Promise<void> => {
           nextTier: null,
           tierProgress: 0,
           minimumPayoutKES: settings.minimumPayoutKES,
+          referralCount,
         },
         recentRefills: [],
         leaderboard,
@@ -440,6 +451,7 @@ router.get("/dashboard", requireAuth, async (req, res): Promise<void> => {
       nextTier: tier.nextTier?.name ?? null,
       tierProgress: tier.progress,
       minimumPayoutKES: settings.minimumPayoutKES,
+      referralCount,
     },
     recentRefills,
     leaderboard,

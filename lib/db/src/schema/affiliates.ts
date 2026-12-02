@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   boolean,
   index,
   integer,
@@ -23,12 +24,17 @@ export const affiliatesTable = pgTable(
       .unique()
       .references(() => usersTable.id, { onDelete: "cascade" }),
     referralCode: text("referral_code").notNull(),
+    referredByAffiliateId: uuid("referred_by_affiliate_id").references(
+      (): AnyPgColumn => affiliatesTable.id,
+      { onDelete: "set null" },
+    ),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (table) => [
     uniqueIndex("affiliates_referral_code_unique").on(table.referralCode),
+    index("affiliates_referred_by_idx").on(table.referredByAffiliateId),
     index("affiliates_created_idx").on(table.createdAt),
   ],
 );

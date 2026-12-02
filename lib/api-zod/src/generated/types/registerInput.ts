@@ -23,4 +23,9 @@ export interface RegisterInput {
      * @maxLength 20
      */
   phone: string;
+  /**
+     * @minLength 3
+     * @maxLength 32
+     */
+  referralCode?: string;
 }

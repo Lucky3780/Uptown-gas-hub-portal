@@ -91,6 +91,7 @@ CREATE TABLE "affiliates" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "user_id" uuid NOT NULL,
   "referral_code" text NOT NULL,
+  "referred_by_affiliate_id" uuid,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT "affiliates_user_id_unique" UNIQUE("user_id")
 );
@@ -186,6 +187,7 @@ CREATE TABLE "audit_logs" (
 ALTER TABLE "password_reset_tokens" ADD CONSTRAINT "password_reset_tokens_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade;
 ALTER TABLE "user_sessions" ADD CONSTRAINT "user_sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade;
 ALTER TABLE "affiliates" ADD CONSTRAINT "affiliates_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade;
+ALTER TABLE "affiliates" ADD CONSTRAINT "affiliates_referred_by_affiliate_id_affiliates_id_fk" FOREIGN KEY ("referred_by_affiliate_id") REFERENCES "public"."affiliates"("id") ON DELETE set null;
 ALTER TABLE "commission_ledger" ADD CONSTRAINT "commission_ledger_affiliate_id_affiliates_id_fk" FOREIGN KEY ("affiliate_id") REFERENCES "public"."affiliates"("id") ON DELETE restrict;
 ALTER TABLE "commission_ledger" ADD CONSTRAINT "commission_ledger_refill_id_refills_id_fk" FOREIGN KEY ("refill_id") REFERENCES "public"."refills"("id") ON DELETE restrict;
 ALTER TABLE "refills" ADD CONSTRAINT "refills_affiliate_id_affiliates_id_fk" FOREIGN KEY ("affiliate_id") REFERENCES "public"."affiliates"("id") ON DELETE restrict;
@@ -204,6 +206,7 @@ CREATE INDEX "user_sessions_expiry_idx" ON "user_sessions" USING btree ("expires
 CREATE UNIQUE INDEX "users_email_unique" ON "users" USING btree ("email");
 CREATE INDEX "users_status_created_idx" ON "users" USING btree ("status","created_at");
 CREATE UNIQUE INDEX "affiliates_referral_code_unique" ON "affiliates" USING btree ("referral_code");
+CREATE INDEX "affiliates_referred_by_idx" ON "affiliates" USING btree ("referred_by_affiliate_id");
 CREATE INDEX "affiliates_created_idx" ON "affiliates" USING btree ("created_at");
 CREATE INDEX "affiliate_tiers_order_idx" ON "affiliate_tiers" USING btree ("sort_order");
 CREATE UNIQUE INDEX "commission_refill_unique" ON "commission_ledger" USING btree ("refill_id");

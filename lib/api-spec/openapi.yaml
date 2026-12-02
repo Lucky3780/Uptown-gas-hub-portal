@@ -590,6 +590,10 @@ components:
           type: string
           minLength: 9
           maxLength: 20
+        referralCode:
+          type: string
+          minLength: 3
+          maxLength: 32
       required: [name, email, password, phone]
     LoginInput:
       type: object
@@ -665,7 +669,9 @@ components:
           type: number
         minimumPayoutKES:
           type: integer
-      required: [refillCount, revenueKES, commissionKES, availableKES, pendingPayoutKES, monthRefillCount, monthlyTargetRefills, currentTier, nextTier, tierProgress, minimumPayoutKES]
+        referralCount:
+          type: integer
+      required: [refillCount, revenueKES, commissionKES, availableKES, pendingPayoutKES, monthRefillCount, monthlyTargetRefills, currentTier, nextTier, tierProgress, minimumPayoutKES, referralCount]
     AdminDashboardStats:
       type: object
       properties:
@@ -698,9 +704,13 @@ components:
           type: ["string", "null"]
         referralCode:
           type: string
+        referredByReferralCode:
+          type: ["string", "null"]
         status:
           type: string
           enum: [pending, approved, rejected, suspended]
+        referralCount:
+          type: integer
         refillCount:
           type: integer
         revenueKES:
@@ -714,7 +724,7 @@ components:
         createdAt:
           type: string
           format: date-time
-      required: [id, userId, name, email, phone, referralCode, status, refillCount, revenueKES, commissionKES, availableKES, tierName, createdAt]
+      required: [id, userId, name, email, phone, referralCode, referredByReferralCode, status, refillCount, referralCount, revenueKES, commissionKES, availableKES, tierName, createdAt]
     Refill:
       type: object
       properties:
