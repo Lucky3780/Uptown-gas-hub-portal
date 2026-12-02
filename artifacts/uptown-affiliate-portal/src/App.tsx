@@ -160,6 +160,13 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
 
 function AuthFrame({ children, showHelp = true }: { children: React.ReactNode; showHelp?: boolean }) {
   return <div className="auth-page">
+    <div className="auth-scene" aria-hidden="true">
+      <div className="auth-float-orbit auth-float-orbit-one" />
+      <div className="auth-float-orbit auth-float-orbit-two" />
+      <div className="auth-float-orb auth-float-orb-one" />
+      <div className="auth-float-orb auth-float-orb-two" />
+      <div className="auth-float-cube" />
+    </div>
     <header className="auth-header"><Link href="/" className="auth-home-link" aria-label="Uptown Gas Hub home"><img className="brand-logo" src={brandLogo} alt="" width="44" height="44" /><span>UPTOWN GAS HUB</span></Link></header>
     {showHelp && <div className="auth-help"><HowItWorksButton /></div>}
     <main className="auth-form-panel"><div className="auth-form-inner">{children}</div></main>
