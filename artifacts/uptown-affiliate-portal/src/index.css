@@ -24,9 +24,9 @@
 @layer base { * { @apply border-border; } body { @apply font-sans antialiased bg-background text-foreground; margin:0; } }
 .display { font-family:var(--app-font-mono); letter-spacing:-.045em; }
 .lucide { width:14px!important; height:14px!important; }
-.shell { min-height:100dvh; display:grid; grid-template-columns:250px minmax(0,1fr); transition:grid-template-columns .2s ease; }
+.shell { width:100%;min-height:100dvh;display:grid;grid-template-columns:250px minmax(0,1fr);transition:grid-template-columns .2s ease; }
 .shell.sidebar-hidden { grid-template-columns:0 minmax(0,1fr); }
-.sidebar-hidden .side { display:none; }
+.sidebar-hidden .side { min-width:0;overflow:hidden;padding:0;visibility:hidden; }
 .desktop-sidebar-toggle { position:fixed;top:22px;left:202px;z-index:75;display:grid;place-items:center;width:34px;height:34px;border:1px solid hsl(var(--border));border-radius:9px;background:#fff;color:hsl(var(--primary));box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer;transition:left .2s,background .2s,color .2s; }
 .desktop-sidebar-toggle:hover { background:hsl(var(--primary));color:#fff; }
 .desktop-sidebar-toggle:focus-visible { outline:3px solid hsl(var(--ring)/.65);outline-offset:3px; }
@@ -39,7 +39,7 @@
 .nav-label { padding:0 12px 7px; text-transform:uppercase; font-size:10px; letter-spacing:.13em; color:#aab9d2; font-weight:700; }
 .nav-item { display:flex; align-items:center; gap:12px; text-decoration:none; padding:11px 12px; border-radius:9px; color:#d7e1f3; font-size:13px; font-weight:600; transition:background .2s, transform .2s; }
 .nav-item:hover,.nav-item.active { background:rgba(255,255,255,.14); color:#fff; }.nav-item.active { box-shadow:inset 3px 0 hsl(var(--accent)); background:rgba(255,102,0,.16); }
-.main { min-width:0; width:100%; max-width:1800px; margin-inline:auto; padding:30px clamp(18px,3vw,48px) 48px; }
+.main { min-width:0;width:100%;max-width:1800px;margin-inline:auto;padding:30px clamp(18px,3vw,48px) 48px; }
 .mobile-workspace-banner { display:none; }
 .affiliate-filters { display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:10px;margin-bottom:16px; }
 .affiliate-code-cell { display:grid;justify-items:start;gap:6px; }
