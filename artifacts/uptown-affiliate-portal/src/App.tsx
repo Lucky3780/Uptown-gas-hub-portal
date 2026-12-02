@@ -151,12 +151,10 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
       </aside>
     </>}
     <main className="main">
-      <div className="row no-print portal-desktop-help" style={{ marginBottom: 20, justifyContent: 'flex-end' }}><HowItWorksButton /></div>
       <div className="mobile-workspace-banner no-print"><span className="mobile-workspace-mark">UG</span><span><strong>{user.role === 'admin' ? 'OPERATIONS WORKSPACE' : 'PARTNER WORKSPACE'}</strong><small>Uptown Gas Hub · Gas at your doorstep</small></span><i aria-hidden="true" /></div>
       {children}<footer className="portal-footer">Uptown Gas Hub · Gas at your doorstep 🚀 · 0717189070</footer>
     </main>
-    <div className="portal-mobile-actions no-print"><HowItWorksButton /><WhatsAppContact referralCode={user.referralCode} compact /></div>
-    <WhatsAppContact className="desktop-whatsapp-contact" referralCode={user.referralCode} />
+    <div className="portal-floating-actions no-print"><HowItWorksButton /><WhatsAppContact referralCode={user.referralCode} compact /></div>
   </div>;
 }
 
@@ -171,9 +169,12 @@ function AuthFrame({ children, intro = 'Better energy, closer to home.', showHel
 }
 function HomePage() {
   return <div className="home-page">
-    <header className="home-header">
-      <Link href="/" className="home-brand" aria-label="Uptown Gas Hub home"><img className="home-brand-logo" src={brandLogo} alt="" width="48" height="48" /><span>UPTOWN GAS HUB</span></Link>
-      <nav className="home-nav" aria-label="Main navigation"><Link href="/login" className="home-nav-login">Partner sign in</Link></nav>
+    <header className="home-header" aria-label="Uptown Gas Hub">
+      <div className="home-header-animation" role="img" aria-label="3D animated Uptown Gas Hub logo">
+        <div className="home-header-ring home-header-ring-one" />
+        <div className="home-header-ring home-header-ring-two" />
+        <div className="home-header-core"><img src={brandLogo} alt="" width="48" height="48" /></div>
+      </div>
     </header>
     <main>
       <section className="home-hero">
@@ -183,6 +184,7 @@ function HomePage() {
           <p>Your referrals and commissions, all in one place.</p>
           <div className="home-actions">
             <Link href="/register" className="btn home-join-button"><Users size={17} /> Become a partner <ChevronRight size={16} /></Link>
+            <Link href="/login" className="btn home-signin-button"><LogIn size={16} /> Partner sign in</Link>
           </div>
           <div className="home-proof-row"><span><Check size={15} /> Personal referral code</span><span><Check size={15} /> Clear earnings</span></div>
         </div>
@@ -260,7 +262,7 @@ function PasswordField({ label, ...props }: Omit<React.InputHTMLAttributes<HTMLI
 }
 function Register() {
   const [loc, setLoc] = useLocation(); const register = useRegisterAffiliate(); const [notice, setNotice] = useState('');
-  return <AuthFrame intro="Bring reliable refills to your corner."><div className="eyebrow">BECOME A PARTNER</div><h1 className="page-title">Your neighbourhood, your network.</h1><p className="muted" style={{ marginBottom: 22 }}>Apply in a few minutes. Our team reviews every new account.</p>
+  return <AuthFrame showHelp={false} intro="Bring reliable refills to your corner."><div className="eyebrow">BECOME A PARTNER</div><h1 className="page-title">Your neighbourhood, your network.</h1><p className="muted" style={{ marginBottom: 22 }}>Apply in a few minutes. Our team reviews every new account.</p>
     {notice && <div className="card" style={{ marginBottom: 14, color: 'hsl(var(--primary))' }}>{notice}</div>}
     <form className="stack" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const password = String(f.get('password')); if (password !== f.get('confirmPassword')) { setNotice('Your passwords do not match. Please check and try again.'); return; } setNotice(''); register.mutate({ data: { name: String(f.get('name')), email: String(f.get('email')), phone: String(f.get('phone')), password } }, { onSuccess: () => setNotice('Application received. You can sign in once an administrator approves your account.'), onError: err => setNotice(errorText(err)) }); }}>
       <Field name="name" label="Full name" autoComplete="name" required minLength={2} /><Field name="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="+254 7…" required minLength={9} /><Field name="email" label="Email address" type="email" autoComplete="email" required /><PasswordField name="password" label="Create password" autoComplete="new-password" minLength={10} maxLength={128} required /><PasswordField name="confirmPassword" label="Confirm password" autoComplete="new-password" minLength={10} maxLength={128} required /><Button disabled={register.isPending}>{register.isPending ? 'Sending application…' : 'Submit application'} <ChevronRight size={16} /></Button>
