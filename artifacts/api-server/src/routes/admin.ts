@@ -11,6 +11,7 @@ import {
   payoutsTable,
   portalSettingsTable,
   refillsTable,
+  sessionsTable,
   tiersTable,
   usersTable,
   customerOrderRequestsTable,
@@ -249,6 +250,14 @@ router.patch(
         .set({ status: body.data.status })
         .where(eq(usersTable.id, before.userId))
         .returning();
+      if (
+        body.data.status === "rejected" ||
+        body.data.status === "suspended"
+      ) {
+        await tx
+          .delete(sessionsTable)
+          .where(eq(sessionsTable.userId, before.userId));
+      }
       await writeAudit(
         req.auth!.userId,
         `affiliate.${body.data.status}`,

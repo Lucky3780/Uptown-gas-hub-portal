@@ -219,6 +219,23 @@ export function requireAuth(
       return;
     }
 
+    if (
+      auth.role === "affiliate" &&
+      (auth.status === "rejected" || auth.status === "suspended")
+    ) {
+      await db
+        .delete(sessionsTable)
+        .where(eq(sessionsTable.userId, auth.userId));
+      clearSessionCookies(res);
+      res.status(403).json({
+        error:
+          auth.status === "rejected"
+            ? "Your application was rejected. Submit a new application to be considered again."
+            : "This affiliate account is suspended. Contact an administrator.",
+      });
+      return;
+    }
+
     const csrf = cookieValue(req, csrfCookie);
     if (!csrf || !safeEqual(sha256(csrf), auth.csrfHash)) {
       res.status(403).json({ error: "Refresh the page to continue securely." });

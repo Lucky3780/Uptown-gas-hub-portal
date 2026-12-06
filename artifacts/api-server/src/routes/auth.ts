@@ -108,11 +108,71 @@ router.post(
 
       const passwordHash = await hashPassword(parsed.data.password);
       let created:
-        | { user: typeof usersTable.$inferSelect; affiliate: typeof affiliatesTable.$inferSelect }
+        | {
+            user: typeof usersTable.$inferSelect;
+            affiliate: typeof affiliatesTable.$inferSelect;
+          }
+        | { conflict: true }
         | undefined;
       for (let attempt = 0; attempt < 5; attempt += 1) {
         try {
           created = await db.transaction(async (tx) => {
+            const [existingUser] = await tx
+              .select()
+              .from(usersTable)
+              .where(eq(usersTable.email, email))
+              .for("update")
+              .limit(1);
+            if (existingUser) {
+              if (
+                existingUser.role !== "affiliate" ||
+                existingUser.status !== "rejected"
+              ) {
+                return { conflict: true as const };
+              }
+              const [existingAffiliate] = await tx
+                .select()
+                .from(affiliatesTable)
+                .where(eq(affiliatesTable.userId, existingUser.id))
+                .for("update")
+                .limit(1);
+              if (!existingAffiliate) {
+                throw new Error("Rejected affiliate profile is missing.");
+              }
+              const [user] = await tx
+                .update(usersTable)
+                .set({
+                  name: parsed.data.name.trim(),
+                  phone,
+                  passwordHash,
+                  status: "pending",
+                  updatedAt: new Date(),
+                })
+                .where(eq(usersTable.id, existingUser.id))
+                .returning();
+              const [affiliate] = await tx
+                .update(affiliatesTable)
+                .set({ referredByAffiliateId })
+                .where(eq(affiliatesTable.id, existingAffiliate.id))
+                .returning();
+              await tx
+                .delete(sessionsTable)
+                .where(eq(sessionsTable.userId, user.id));
+              await tx
+                .delete(passwordResetTokensTable)
+                .where(eq(passwordResetTokensTable.userId, user.id));
+              await writeAudit(
+                null,
+                "affiliate.reapplied",
+                "affiliate",
+                affiliate.id,
+                { status: existingUser.status },
+                { status: user.status },
+                tx,
+              );
+              return { user, affiliate };
+            }
+
             const [user] = await tx
               .insert(usersTable)
               .values({
@@ -152,6 +212,12 @@ router.post(
             throw error;
           }
         }
+      }
+      if (created && "conflict" in created) {
+        res.status(409).json({
+          error: "An account with this email already exists.",
+        });
+        return;
       }
       if (!created) throw new Error("Could not assign a unique referral code.");
 
@@ -199,6 +265,21 @@ router.post(
       : { matches: false };
     if (!user || !verification.matches) {
       res.status(401).json({ error: "Email or password is incorrect." });
+      return;
+    }
+    if (user.role === "affiliate" && user.status === "rejected") {
+      clearSessionCookies(res);
+      res.status(403).json({
+        error:
+          "Your application was rejected. Submit a new application to be considered again.",
+      });
+      return;
+    }
+    if (user.role === "affiliate" && user.status === "suspended") {
+      clearSessionCookies(res);
+      res.status(403).json({
+        error: "This affiliate account is suspended. Contact an administrator.",
+      });
       return;
     }
 

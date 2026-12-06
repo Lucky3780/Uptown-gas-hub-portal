@@ -6,6 +6,7 @@ A role-based partner portal for referral-based LPG refill sales in Kenya. Affili
 
 - Secure email/password registration and login, role-aware sessions, password-reset flow, and CSRF protection.
 - Affiliate applications that remain pending until an administrator approves them.
+- Rejected affiliates are signed out and blocked from portal access; their application history is retained, and they may reapply with the same email for a new review.
 - Referral codes, shareable links, printable QR cards, and manual refill capture using an affiliate's code.
 - Refill approval and voiding with an auditable commission ledger.
 - Configurable monthly or lifetime tiers with fixed KES commission amounts per approved refill.
