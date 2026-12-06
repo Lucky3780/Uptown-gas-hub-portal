@@ -18,6 +18,65 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary Record an anonymous referral link click
+ */
+export const trackReferralClickBodyReferralCodeMin = 3;
+export const trackReferralClickBodyReferralCodeMax = 24;
+
+
+
+export const TrackReferralClickBody = zod.object({
+  "referralCode": zod.string().min(trackReferralClickBodyReferralCodeMin).max(trackReferralClickBodyReferralCodeMax)
+})
+
+export const TrackReferralClickResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Save a no-login gas order request attributed to a referral
+ */
+export const createCustomerOrderRequestBodyReferralCodeMin = 3;
+export const createCustomerOrderRequestBodyReferralCodeMax = 24;
+
+export const createCustomerOrderRequestBodyCustomerNameMin = 2;
+export const createCustomerOrderRequestBodyCustomerNameMax = 120;
+
+export const createCustomerOrderRequestBodyCustomerPhoneMin = 9;
+export const createCustomerOrderRequestBodyCustomerPhoneMax = 20;
+
+export const createCustomerOrderRequestBodyCylinderSizeMax = 60;
+
+export const createCustomerOrderRequestBodyQuantityMax = 20;
+
+export const createCustomerOrderRequestBodyNotesMax = 500;
+
+
+
+export const CreateCustomerOrderRequestBody = zod.object({
+  "referralCode": zod.string().min(createCustomerOrderRequestBodyReferralCodeMin).max(createCustomerOrderRequestBodyReferralCodeMax),
+  "customerName": zod.string().min(createCustomerOrderRequestBodyCustomerNameMin).max(createCustomerOrderRequestBodyCustomerNameMax),
+  "customerPhone": zod.string().min(createCustomerOrderRequestBodyCustomerPhoneMin).max(createCustomerOrderRequestBodyCustomerPhoneMax),
+  "cylinderSize": zod.string().min(1).max(createCustomerOrderRequestBodyCylinderSizeMax),
+  "quantity": zod.int().min(1).max(createCustomerOrderRequestBodyQuantityMax),
+  "notes": zod.string().max(createCustomerOrderRequestBodyNotesMax).optional()
+})
+
+export const CreateCustomerOrderRequestResponse = zod.object({
+  "id": zod.uuid(),
+  "referralCode": zod.string(),
+  "customerName": zod.string(),
+  "customerPhone": zod.string(),
+  "cylinderSize": zod.string(),
+  "quantity": zod.int(),
+  "notes": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Get a CSRF token
  */
 export const GetCsrfTokenResponse = zod.object({
@@ -475,6 +534,7 @@ export const createRefillBodyNotesMax = 1000;
 
 
 export const CreateRefillBody = zod.object({
+  "orderRequestId": zod.uuid().optional(),
   "referralCode": zod.string().min(createRefillBodyReferralCodeMin).max(createRefillBodyReferralCodeMax),
   "customerName": zod.string().min(createRefillBodyCustomerNameMin).max(createRefillBodyCustomerNameMax),
   "customerPhone": zod.string().max(createRefillBodyCustomerPhoneMax).optional(),
@@ -505,6 +565,22 @@ export const CreateRefillResponse = zod.object({
   "notes": zod.string().nullable(),
   "createdAt": zod.coerce.date()
 })
+
+
+/**
+ * @summary List referral-linked customer order requests awaiting refill confirmation
+ */
+export const ListCustomerOrderRequestsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "referralCode": zod.string(),
+  "customerName": zod.string(),
+  "customerPhone": zod.string(),
+  "cylinderSize": zod.string(),
+  "quantity": zod.int(),
+  "notes": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListCustomerOrderRequestsResponse = zod.array(ListCustomerOrderRequestsResponseItem)
 
 
 /**

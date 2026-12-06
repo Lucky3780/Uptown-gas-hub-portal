@@ -30,6 +30,8 @@ import type {
   AffiliateReviewInput,
   Commission,
   CsrfToken,
+  CustomerOrderRequest,
+  CustomerOrderRequestInput,
   Dashboard,
   ForgotPasswordInput,
   GetLeaderboardParams,
@@ -47,6 +49,7 @@ import type {
   PortalSettings,
   PortalSettingsInput,
   PortalUser,
+  ReferralClickInput,
   Refill,
   RefillInput,
   RefillReviewInput,
@@ -184,6 +187,182 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
 
 
+
+export const getTrackReferralClickUrl = () => {
+
+
+
+
+  return `/api/referral-clicks`
+}
+
+/**
+ * @summary Record an anonymous referral link click
+ */
+export const trackReferralClick = async (referralClickInput: ReferralClickInput, options?: Parameters<typeof customFetch>[1]): Promise<ActionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ActionResult>(getTrackReferralClickUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(referralClickInput)
+  }
+);}
+
+
+
+
+
+export const getTrackReferralClickMutationKey = () => ['trackReferralClick'] as const;
+
+export const getTrackReferralClickMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof trackReferralClick>>, TError,TrackReferralClickMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof trackReferralClick>>, TError,TrackReferralClickMutationVariables, TContext> => {
+
+const mutationKey = getTrackReferralClickMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof trackReferralClick>>, TrackReferralClickMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  trackReferralClick(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TrackReferralClickMutationResult = NonNullable<Awaited<ReturnType<typeof trackReferralClick>>>
+    export type TrackReferralClickMutationBody = BodyType<ReferralClickInput>
+    export type TrackReferralClickMutationError = ErrorType<void>
+    export type TrackReferralClickMutationVariables = {data: BodyType<ReferralClickInput>}
+
+    /**
+ * @summary Record an anonymous referral link click
+ */
+export const useTrackReferralClick = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof trackReferralClick>>, TError,TrackReferralClickMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof trackReferralClick>>,
+        TError,
+        TrackReferralClickMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTrackReferralClickMutationOptions(options), queryClient);
+    }
+
+export const getCreateCustomerOrderRequestUrl = () => {
+
+
+
+
+  return `/api/customer-order-requests`
+}
+
+/**
+ * @summary Save a no-login gas order request attributed to a referral
+ */
+export const createCustomerOrderRequest = async (customerOrderRequestInput: CustomerOrderRequestInput, options?: Parameters<typeof customFetch>[1]): Promise<CustomerOrderRequest> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CustomerOrderRequest>(getCreateCustomerOrderRequestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerOrderRequestInput)
+  }
+);}
+
+
+
+
+
+export const getCreateCustomerOrderRequestMutationKey = () => ['createCustomerOrderRequest'] as const;
+
+export const getCreateCustomerOrderRequestMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCustomerOrderRequest>>, TError,CreateCustomerOrderRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCustomerOrderRequest>>, TError,CreateCustomerOrderRequestMutationVariables, TContext> => {
+
+const mutationKey = getCreateCustomerOrderRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCustomerOrderRequest>>, CreateCustomerOrderRequestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCustomerOrderRequest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCustomerOrderRequestMutationResult = NonNullable<Awaited<ReturnType<typeof createCustomerOrderRequest>>>
+    export type CreateCustomerOrderRequestMutationBody = BodyType<CustomerOrderRequestInput>
+    export type CreateCustomerOrderRequestMutationError = ErrorType<void>
+    export type CreateCustomerOrderRequestMutationVariables = {data: BodyType<CustomerOrderRequestInput>}
+
+    /**
+ * @summary Save a no-login gas order request attributed to a referral
+ */
+export const useCreateCustomerOrderRequest = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCustomerOrderRequest>>, TError,CreateCustomerOrderRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCustomerOrderRequest>>,
+        TError,
+        CreateCustomerOrderRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateCustomerOrderRequestMutationOptions(options), queryClient);
+    }
 
 export const getGetCsrfTokenUrl = () => {
 
@@ -1995,6 +2174,107 @@ export const useCreateRefill = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateRefillMutationOptions(options), queryClient);
     }
+
+export const getListCustomerOrderRequestsUrl = () => {
+
+
+
+
+  return `/api/admin/customer-order-requests`
+}
+
+/**
+ * @summary List referral-linked customer order requests awaiting refill confirmation
+ */
+export const listCustomerOrderRequests = async ( options?: Parameters<typeof customFetch>[1]): Promise<CustomerOrderRequest[]> => {
+
+  return customFetch<CustomerOrderRequest[]>(getListCustomerOrderRequestsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCustomerOrderRequestsQueryKey = () => {
+    return [
+    `/api/admin/customer-order-requests`
+    ] as const;
+    }
+
+
+export const getListCustomerOrderRequestsQueryOptions = <TData = Awaited<ReturnType<typeof listCustomerOrderRequests>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCustomerOrderRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCustomerOrderRequestsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCustomerOrderRequests>>> = ({ signal }) => listCustomerOrderRequests({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCustomerOrderRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCustomerOrderRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof listCustomerOrderRequests>>>
+export type ListCustomerOrderRequestsQueryError = ErrorType<unknown>
+
+
+export function useListCustomerOrderRequests<TData = Awaited<ReturnType<typeof listCustomerOrderRequests>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCustomerOrderRequests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCustomerOrderRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listCustomerOrderRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCustomerOrderRequests<TData = Awaited<ReturnType<typeof listCustomerOrderRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCustomerOrderRequests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCustomerOrderRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listCustomerOrderRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCustomerOrderRequests<TData = Awaited<ReturnType<typeof listCustomerOrderRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCustomerOrderRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List referral-linked customer order requests awaiting refill confirmation
+ */
+
+export function useListCustomerOrderRequests<TData = Awaited<ReturnType<typeof listCustomerOrderRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCustomerOrderRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCustomerOrderRequestsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getReviewRefillUrl = (id: string,) => {
 

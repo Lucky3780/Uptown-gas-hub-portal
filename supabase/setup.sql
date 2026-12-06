@@ -56,6 +56,7 @@ CREATE TYPE "public"."payout_status" AS ENUM('pending', 'approved', 'rejected', 
 CREATE TYPE "public"."notification_status" AS ENUM('queued', 'sent', 'failed');
 CREATE TYPE "public"."mpesa_mode" AS ENUM('manual', 'daraja');
 CREATE TYPE "public"."whatsapp_provider" AS ENUM('wa_me', 'meta_cloud');
+CREATE TYPE "public"."customer_order_request_status" AS ENUM('pending', 'linked');
 
 CREATE TABLE "password_reset_tokens" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -133,6 +134,23 @@ CREATE TABLE "refills" (
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+CREATE TABLE "referral_clicks" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "affiliate_id" uuid NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE "customer_order_requests" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "affiliate_id" uuid NOT NULL,
+  "customer_name" text NOT NULL,
+  "customer_phone" text NOT NULL,
+  "cylinder_size" text NOT NULL,
+  "quantity" integer NOT NULL,
+  "notes" text,
+  "status" "customer_order_request_status" DEFAULT 'pending' NOT NULL,
+  "refill_id" uuid,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
 CREATE TABLE "payout_commissions" (
   "payout_id" uuid NOT NULL,
   "commission_id" uuid NOT NULL,
@@ -193,6 +211,9 @@ ALTER TABLE "commission_ledger" ADD CONSTRAINT "commission_ledger_refill_id_refi
 ALTER TABLE "refills" ADD CONSTRAINT "refills_affiliate_id_affiliates_id_fk" FOREIGN KEY ("affiliate_id") REFERENCES "public"."affiliates"("id") ON DELETE restrict;
 ALTER TABLE "refills" ADD CONSTRAINT "refills_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE restrict;
 ALTER TABLE "refills" ADD CONSTRAINT "refills_approved_by_users_id_fk" FOREIGN KEY ("approved_by") REFERENCES "public"."users"("id") ON DELETE set null;
+ALTER TABLE "referral_clicks" ADD CONSTRAINT "referral_clicks_affiliate_id_affiliates_id_fk" FOREIGN KEY ("affiliate_id") REFERENCES "public"."affiliates"("id") ON DELETE cascade;
+ALTER TABLE "customer_order_requests" ADD CONSTRAINT "customer_order_requests_affiliate_id_affiliates_id_fk" FOREIGN KEY ("affiliate_id") REFERENCES "public"."affiliates"("id") ON DELETE restrict;
+ALTER TABLE "customer_order_requests" ADD CONSTRAINT "customer_order_requests_refill_id_refills_id_fk" FOREIGN KEY ("refill_id") REFERENCES "public"."refills"("id") ON DELETE set null;
 ALTER TABLE "payout_commissions" ADD CONSTRAINT "payout_commissions_payout_id_payouts_id_fk" FOREIGN KEY ("payout_id") REFERENCES "public"."payouts"("id") ON DELETE cascade;
 ALTER TABLE "payout_commissions" ADD CONSTRAINT "payout_commissions_commission_id_commission_ledger_id_fk" FOREIGN KEY ("commission_id") REFERENCES "public"."commission_ledger"("id") ON DELETE restrict;
 ALTER TABLE "payouts" ADD CONSTRAINT "payouts_affiliate_id_affiliates_id_fk" FOREIGN KEY ("affiliate_id") REFERENCES "public"."affiliates"("id") ON DELETE restrict;
@@ -213,6 +234,9 @@ CREATE UNIQUE INDEX "commission_refill_unique" ON "commission_ledger" USING btre
 CREATE INDEX "commission_affiliate_status_idx" ON "commission_ledger" USING btree ("affiliate_id","status");
 CREATE INDEX "refills_affiliate_date_idx" ON "refills" USING btree ("affiliate_id","refill_date");
 CREATE INDEX "refills_status_date_idx" ON "refills" USING btree ("status","refill_date");
+CREATE INDEX "referral_clicks_affiliate_created_idx" ON "referral_clicks" USING btree ("affiliate_id","created_at");
+CREATE INDEX "customer_order_requests_status_created_idx" ON "customer_order_requests" USING btree ("status","created_at");
+CREATE INDEX "customer_order_requests_affiliate_created_idx" ON "customer_order_requests" USING btree ("affiliate_id","created_at");
 CREATE INDEX "payout_commissions_payout_idx" ON "payout_commissions" USING btree ("payout_id");
 CREATE INDEX "payout_commissions_commission_idx" ON "payout_commissions" USING btree ("commission_id");
 CREATE INDEX "payouts_affiliate_created_idx" ON "payouts" USING btree ("affiliate_id","created_at");
@@ -259,6 +283,8 @@ ALTER TABLE public.affiliates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.affiliate_tiers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.commission_ledger ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.refills ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.referral_clicks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customer_order_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payout_commissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payouts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;

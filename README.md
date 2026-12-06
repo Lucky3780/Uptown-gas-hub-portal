@@ -10,6 +10,7 @@ A role-based partner portal for referral-based LPG refill sales in Kenya. Affili
 - Refill approval and voiding with an auditable commission ledger.
 - Configurable monthly or lifetime tiers with fixed KES commission amounts per approved refill.
 - Affiliate and admin dashboards, performance leaderboard, and CSV reporting.
+- Referral links that open a no-login order form, save order details against the affiliate, then open WhatsApp with the order reference and referral code prefilled. An administrator confirms completed refills before commissions are recorded.
 - A WhatsApp follow-up queue with `wa.me` click-to-chat links.
 - Payout requests, approval/rejection, and manual M-Pesa transaction recording.
 
@@ -55,6 +56,10 @@ Initial tier amounts and thresholds are examples; review and approve them before
 - Minimum payout: KES 1,000
 
 Review the tiers and minimum payout in the admin portal before accepting real transactions. Configure a strong `SESSION_SECRET`, a public HTTPS `PORTAL_PUBLIC_URL`, and SMTP delivery for password-reset emails. Keep the administrator credentials and database credentials in  Secrets.
+
+### Referral order requests
+
+Affiliate links open a no-login order form. Submitting the form saves the customer's name, Kenyan mobile number, cylinder size, quantity, optional delivery details, and affiliate referral in the portal before opening a WhatsApp chat with the saved request reference. Meta developer registration and WhatsApp Cloud API credentials are not required. Administrators can find pending requests in the sales workspace, confirm the completed refill, and then use the existing refill approval flow to issue commission. Requests alone do not earn commission.
 
 ## Database and deployment
 

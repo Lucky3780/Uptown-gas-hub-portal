@@ -15,6 +15,20 @@
       "when": 1796246806057,
       "tag": "0001_affiliate_referrals",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796323680000,
+      "tag": "0002_whatsapp_referral_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796573280000,
+      "tag": "0003_customer_order_requests",
+      "breakpoints": true
     }
   ]
 }

@@ -7,6 +7,7 @@
  */
 
 export interface RefillInput {
+  orderRequestId?: string;
   /**
      * @minLength 3
      * @maxLength 24

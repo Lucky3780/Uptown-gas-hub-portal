@@ -7,14 +7,16 @@ import { QRCodeSVG } from 'qrcode.react';
 import {
   getGetAdminSettingsQueryKey, getGetCsrfTokenQueryKey, getGetCurrentUserQueryKey, getGetDashboardQueryKey,
   getGetLeaderboardQueryKey, getExportAdminReportQueryKey, getListAffiliatesQueryKey, getListAllPayoutsQueryKey, getListAllSalesQueryKey,
+  getListCustomerOrderRequestsQueryKey,
   getListMyCommissionsQueryKey, getListMyNotificationsQueryKey, getListMyPayoutsQueryKey, getListMySalesQueryKey,
   getListTiersQueryKey, setBaseUrl, setSessionFetchConfig, useCreateRefill, useExportAdminReport, useGetAdminSettings, useGetCsrfToken, useGetCurrentUser, useHealthCheck,
   useGetDashboard, useGetLeaderboard, useListAffiliates, useListAllPayouts, useListAllSales, useListMyCommissions,
+  useCreateCustomerOrderRequest, useListCustomerOrderRequests,
   useListMyNotifications, useListMyPayouts, useListMySales, useListTiers, useLoginUser, useLogoutUser, useRegisterAffiliate,
   useRequestPasswordReset, useRequestPayout, useResetPassword, useReviewAffiliate, useReviewPayout, useReviewRefill,
   useUpdateAdminSettings, useUpdateNotification, useUpdateTier,
 } from '@workspace/api-client-react';
-import type { Affiliate, Commission, Notification, Payout, PortalUser, Refill, Tier } from '@workspace/api-client-react';
+import type { Affiliate, Commission, CustomerOrderRequest, Notification, Payout, PortalUser, Refill, Tier } from '@workspace/api-client-react';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 const initialPath = window.location.pathname;
@@ -72,9 +74,15 @@ const hasHttpStatus = (error: unknown, status: number) =>
   typeof error === 'object' && error !== null && 'status' in error && error.status === status;
 const authPaths = ['/login', '/register', '/forgot-password', '/reset-password'];
 const brandLogo = `${import.meta.env.BASE_URL}images/logo.png`;
-const whatsappOrderUrl = (referralCode?: string | null) => {
+const whatsappOrderUrl = (
+  referralCode?: string | null,
+  order?: { id: string; customerName: string; cylinderSize: string; quantity: number },
+) => {
   const code = referralCode?.trim();
-  const message = `Hello Uptown Gas Hub, I want to order gas${code ? ` ${code}` : ''}`;
+  const details = order
+    ? `\nName: ${order.customerName}\nCylinder: ${order.cylinderSize} x ${order.quantity}\nOrder request: ${order.id}`
+    : '';
+  const message = `Hello Uptown Gas Hub, I want to order gas${details}${code ? `\nAffiliate referral code: ${code}` : ''}`;
   return `https://wa.me/254717189070?text=${encodeURIComponent(message)}`;
 };
 
@@ -318,7 +326,7 @@ function ResetPassword() {
 }
 
 function ReferralCard({ code, baseUrl }: { code: string | null; baseUrl?: string }) {
-  const [copied, setCopied] = useState(false); const url = code ? `${(baseUrl || window.location.origin).replace(/\/$/, '')}/?ref=${encodeURIComponent(code)}` : '';
+  const [copied, setCopied] = useState(false); const url = code ? `${(baseUrl || window.location.origin).replace(/\/$/, '')}/?order=${encodeURIComponent(code)}` : '';
   const copy = async () => { if (!url) return; try { await navigator.clipboard.writeText(url); setCopied(true); notify('Referral link copied'); setTimeout(() => setCopied(false), 1500); } catch { notify('Copy is not available on this device'); } };
   return <div className="hero-panel"><div className="row" style={{ position: 'relative', zIndex: 1, alignItems: 'center' }}><div style={{ flex: 1 }}><div className="eyebrow" style={{ color: '#c0cfea' }}>YOUR PERSONAL REFERRAL</div><h2 className="display" style={{ margin: '10px 0 7px' }}>Every refill starts with a neighbour.</h2><p>Share your link. Approved refills earn your commission.</p><div className="row" style={{ justifyContent: 'flex-start', gap: 20, marginTop: 22, flexWrap: 'wrap' }}><div><div className="subtle" style={{ color: '#c4d1e7' }}>Your partner code</div><div className="referral-code">{code || 'Pending approval'}</div></div><div className="row no-print" style={{ gap: 8 }}><Button className="secondary" disabled={!code} onClick={copy}>{copied ? <Check size={15} /> : <Clipboard size={15} />}{copied ? 'Copied' : 'Copy link'}</Button><Button className="ghost" style={{ color: 'white', borderColor: '#6f83a5' }} onClick={() => window.print()}><QrCode size={15} /> Print share card</Button></div></div>{url && <div className="subtle" style={{ marginTop: 12, color: '#cbd8ed', wordBreak: 'break-all' }}>{url}</div>}</div>{code && <div className="qr-print" style={{ background: '#fff', padding: 7, borderRadius: 11, flexShrink: 0 }}><QrCode value={url} /><div style={{ color: '#152441', fontSize: 9, fontWeight: 700, textAlign: 'center', marginTop: 3 }}>{code}</div></div>}</div></div>;
 }
@@ -358,10 +366,10 @@ function DashboardPage({ user }: { user: PortalUser }) {
   </div>;
 }
 function Modal({ title, close, children }: { title: string; close: () => void; children: React.ReactNode }) { return <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 50, background: '#111a2db3', display: 'grid', placeItems: 'center', padding: 16 }}><div className="card animate-in" onClick={e => e.stopPropagation()} style={{ width: 'min(100%,560px)', maxHeight: '90dvh', overflow: 'auto' }}><div className="section-head"><h2>{title}</h2><button className="btn ghost" onClick={close}><X size={16} /></button></div>{children}</div></div>; }
-function RefillForm({ code = '', onDone }: { code?: string; onDone: () => void }) {
+function RefillForm({ code = '', orderRequest, onDone }: { code?: string; orderRequest?: CustomerOrderRequest; onDone: () => void }) {
   const create = useCreateRefill(); const query = useQueryClient();
-  return <form className="form-grid" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); create.mutate({ data: { referralCode: String(f.get('referralCode')), customerName: String(f.get('customerName')), customerPhone: String(f.get('customerPhone') || ''), litres: Number(f.get('litres')), amountKES: Number(f.get('amountKES')), refillDate: String(f.get('refillDate')), notes: String(f.get('notes') || '') } }, { onSuccess: () => { [getListAllSalesQueryKey(), getListMySalesQueryKey(), getGetDashboardQueryKey()].forEach(queryKey => query.invalidateQueries({ queryKey })); notify('Refill recorded for review'); onDone(); }, onError: err => notify(errorText(err)) }); }}>
-    <Field className="wide" name="referralCode" label="Partner referral code" defaultValue={code} required minLength={3} /><Field name="customerName" label="Customer name" required minLength={2} /><Field name="customerPhone" label="Customer phone (optional)" /><Field name="litres" label="Cylinder size (litres)" type="number" min="1" step="1" required /><Field name="amountKES" label="Refill amount (KES)" type="number" min="1" required /><Field name="refillDate" label="Refill date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} /><label className="wide">Notes<textarea name="notes" rows={3} maxLength={1000} /></label><div className="wide row"><span className="subtle">Commission is earned after approval.</span><Button disabled={create.isPending}>{create.isPending ? 'Saving…' : 'Record refill'}</Button></div>
+  return <form className="form-grid" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); create.mutate({ data: { orderRequestId: orderRequest?.id, referralCode: String(f.get('referralCode')), customerName: String(f.get('customerName')), customerPhone: String(f.get('customerPhone') || ''), litres: Number(f.get('litres')), amountKES: Number(f.get('amountKES')), refillDate: String(f.get('refillDate')), notes: String(f.get('notes') || '') } }, { onSuccess: () => { [getListAllSalesQueryKey(), getListMySalesQueryKey(), getListCustomerOrderRequestsQueryKey(), getGetDashboardQueryKey()].forEach(queryKey => query.invalidateQueries({ queryKey })); notify('Refill recorded for review'); onDone(); }, onError: err => notify(errorText(err)) }); }}>
+    <Field className="wide" name="referralCode" label="Partner referral code" defaultValue={orderRequest?.referralCode || code} required minLength={3} /><Field name="customerName" label="Customer name" defaultValue={orderRequest?.customerName || ''} required minLength={2} /><Field name="customerPhone" label="Customer phone (optional)" defaultValue={orderRequest?.customerPhone || ''} /><Field name="litres" label="Cylinder size (litres)" type="number" min="1" step="1" required /><Field name="amountKES" label="Refill amount (KES)" type="number" min="1" required /><Field name="refillDate" label="Refill date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} /><label className="wide">Notes<textarea name="notes" rows={3} maxLength={1000} defaultValue={orderRequest ? `${orderRequest.cylinderSize} x ${orderRequest.quantity}${orderRequest.notes ? `; ${orderRequest.notes}` : ''}` : ''} /></label><div className="wide row"><span className="subtle">Commission is earned only after the refill is approved.</span><Button disabled={create.isPending}>{create.isPending ? 'Saving…' : 'Record refill'}</Button></div>
   </form>;
 }
 
@@ -372,11 +380,16 @@ function AffiliateSales() {
 }
 function AdminSales() {
   const [filter, setFilter] = useState('all'); const sales = useListAllSales({ status: filter as 'all' | 'pending' | 'approved' | 'voided' }, { query: { queryKey: getListAllSalesQueryKey({ status: filter as 'all' | 'pending' | 'approved' | 'voided' }) } });
-  const [open, setOpen] = useState(false); const review = useReviewRefill(); const query = useQueryClient();
+  const orderRequests = useListCustomerOrderRequests({ query: { queryKey: getListCustomerOrderRequestsQueryKey() } });
+  const [open, setOpen] = useState(false); const [selectedOrderRequest, setSelectedOrderRequest] = useState<CustomerOrderRequest | null>(null); const review = useReviewRefill(); const query = useQueryClient();
   const report = useExportAdminReport({ query: { queryKey: getExportAdminReportQueryKey(), enabled: false } });
   const exportCsv = async () => { try { const result = await report.refetch(); if (result.data) { const blob = new Blob([result.data], { type: 'text/csv;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'uptown-approved-refills.csv'; a.click(); URL.revokeObjectURL(a.href); notify('CSV report downloaded'); } } catch { notify('Report could not be downloaded'); } };
   const onReview = (id: string, status: 'approved' | 'voided') => { const reason = status === 'voided' ? window.prompt('Reason for voiding this refill?') || undefined : undefined; if (status === 'voided' && !reason) return; review.mutate({ id, data: { status, reason } }, { onSuccess: () => { [getListAllSalesQueryKey(), getGetDashboardQueryKey()].forEach(queryKey => query.invalidateQueries({ queryKey })); notify(status === 'approved' ? 'Refill approved' : 'Refill voided'); }, onError: e => notify(errorText(e)) }); };
-  return <div className="stack animate-in"><PageTitle label="OPERATIONS / REFILLS" title="Refill queue" trailing={<div className="row"><Button className="secondary" onClick={exportCsv} disabled={report.isFetching}><Download size={15} />{report.isFetching ? 'Preparing…' : 'Export CSV'}</Button><Button onClick={() => setOpen(true)}><Plus size={16} /> Capture refill</Button></div>} /><div className="card"><div className="section-head"><h2>All refill records</h2><select aria-label="Filter refill status" value={filter} onChange={e => setFilter(e.target.value)} style={{ width: 'auto' }}><option value="all">All statuses</option><option value="pending">Pending review</option><option value="approved">Approved</option><option value="voided">Voided</option></select></div>{sales.isLoading ? <div className="skeleton" /> : sales.isError ? <Failure message={errorText(sales.error)} retry={() => sales.refetch()} /> : sales.data?.length ? <RefillTable rows={sales.data} admin review={onReview} /> : <Empty title="Queue is clear" text="No refills match this filter." />}</div>{open && <Modal title="Capture partner refill" close={() => setOpen(false)}><RefillForm onDone={() => setOpen(false)} /></Modal>}</div>;
+  return <div className="stack animate-in"><PageTitle label="OPERATIONS / REFILLS" title="Refill queue" trailing={<div className="row"><Button className="secondary" onClick={exportCsv} disabled={report.isFetching}><Download size={15} />{report.isFetching ? 'Preparing…' : 'Export CSV'}</Button><Button onClick={() => setOpen(true)}><Plus size={16} /> Capture refill</Button></div>} />
+    <div className="card"><div className="section-head"><h2>Referral order requests</h2><span className="subtle">Confirm the completed refill before recording a sale</span></div>{orderRequests.isLoading ? <div className="skeleton" /> : orderRequests.isError ? <Failure message={errorText(orderRequests.error)} retry={() => orderRequests.refetch()} /> : orderRequests.data?.length ? <div className="table-wrap"><table><thead><tr><th>Customer</th><th>Affiliate</th><th>Order</th><th>Notes</th><th>Received</th><th>Action</th></tr></thead><tbody>{orderRequests.data.map(order => <tr key={order.id}><td><strong>{order.customerName}</strong><div className="subtle">{order.customerPhone}</div></td><td>{order.referralCode}</td><td>{order.cylinderSize} x {order.quantity}</td><td>{order.notes || '—'}</td><td>{date(order.createdAt)}</td><td><Button onClick={() => setSelectedOrderRequest(order)}>Record confirmed refill</Button></td></tr>)}</tbody></table></div> : <Empty title="No referral order requests" text="Orders submitted through an affiliate link will appear here." />}</div>
+    <div className="card"><div className="section-head"><h2>All refill records</h2><select aria-label="Filter refill status" value={filter} onChange={e => setFilter(e.target.value)} style={{ width: 'auto' }}><option value="all">All statuses</option><option value="pending">Pending review</option><option value="approved">Approved</option><option value="voided">Voided</option></select></div>{sales.isLoading ? <div className="skeleton" /> : sales.isError ? <Failure message={errorText(sales.error)} retry={() => sales.refetch()} /> : sales.data?.length ? <RefillTable rows={sales.data} admin review={onReview} /> : <Empty title="Queue is clear" text="No refills match this filter." />}</div>
+    {open && <Modal title="Capture partner refill" close={() => setOpen(false)}><RefillForm onDone={() => setOpen(false)} /></Modal>}
+    {selectedOrderRequest && <Modal title="Record confirmed referral refill" close={() => setSelectedOrderRequest(null)}><RefillForm code={selectedOrderRequest.referralCode} orderRequest={selectedOrderRequest} onDone={() => setSelectedOrderRequest(null)} /></Modal>}</div>;
 }
 function CommissionsPage() {
   const query = useListMyCommissions({ query: { queryKey: getListMyCommissionsQueryKey() } });
@@ -434,7 +447,7 @@ function AffiliatesPage() {
     }, onError: e => notify(errorText(e)) });
   };
   const copyReferralLink = async (affiliate: Affiliate) => {
-    const url = `${window.location.origin}/?ref=${encodeURIComponent(affiliate.referralCode)}`;
+    const url = `${window.location.origin}/?order=${encodeURIComponent(affiliate.referralCode)}`;
     try {
       await navigator.clipboard.writeText(url);
       notify(`Referral link copied for ${affiliate.referralCode}`);
@@ -485,6 +498,7 @@ function SettingsPage() {
 function Portal() {
   const [path, setPath] = useLocation();
   const isHomePath = path === '/';
+  const orderReferralCode = new URLSearchParams(window.location.search).get('order')?.trim().toUpperCase() || '';
   const isAuthPath = authPaths.includes(path);
   const userQuery = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey(), retry: false, enabled: !isAuthPath && !isHomePath } });
   const health = useHealthCheck({ query: { staleTime: 60_000, enabled: !isAuthPath && !isHomePath } });
@@ -510,6 +524,7 @@ function Portal() {
       setPath('/dashboard');
     }
   }, [isAuthPath, path, setPath, userQuery.data, userQuery.isError, userQuery.isLoading]);
+  if (isHomePath && orderReferralCode) return <ReferralOrderForm code={orderReferralCode} />;
   if (isHomePath || returnHomeOnAuthReload) return <HomePage />;
   if (isAuthPath) {
     if (path === '/login') return <Login />; if (path === '/register') return <Register />; if (path === '/forgot-password') return <ForgotPassword />; return <ResetPassword />;
@@ -532,6 +547,44 @@ function Portal() {
 }
 function NotFoundInline({ goHome }: { goHome: () => void }) { return <div className="card empty"><h1 className="display">Page not found</h1><p>That page is not part of the partner workspace.</p><Button onClick={goHome}>Back to dashboard</Button></div>; }
 function Router() { return <Switch><Route path="/"><Portal /></Route><Route path="/:rest*"><Portal /></Route><Route><Portal /></Route></Switch>; }
+function ReferralOrderForm({ code }: { code: string }) {
+  const create = useCreateCustomerOrderRequest();
+  const [error, setError] = useState('');
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const customerName = String(values.get('customerName') || '').trim();
+    const cylinderSize = String(values.get('cylinderSize') || '').trim();
+    const quantity = Number(values.get('quantity'));
+    create.mutate(
+      {
+        data: {
+          referralCode: code,
+          customerName,
+          customerPhone: String(values.get('customerPhone') || '').trim(),
+          cylinderSize,
+          quantity,
+          notes: String(values.get('notes') || '').trim() || undefined,
+        },
+      },
+      {
+        onSuccess: (request) => {
+          window.location.assign(
+            whatsappOrderUrl(code, {
+              id: request.id,
+              customerName,
+              cylinderSize,
+              quantity,
+            }),
+          );
+        },
+        onError: (reason) => setError(errorText(reason)),
+      },
+    );
+  };
+  return <main className="home-page" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24 }}><section className="card" style={{ width: 'min(100%, 520px)' }}><div className="eyebrow">GAS ORDER · REFERRAL {code}</div><h1 className="page-title" style={{ marginTop: 10 }}>Tell us what you need</h1><p className="muted">No account or login needed. We’ll save your request, then open WhatsApp so you can confirm the order with our team.</p><form className="form-grid" onSubmit={submit}><Field className="wide" name="customerName" label="Your name" autoComplete="name" required minLength={2} maxLength={120} /><Field className="wide" name="customerPhone" label="Your mobile number" type="tel" autoComplete="tel" placeholder="0712 345 678" required minLength={9} maxLength={20} /><Field className="wide" name="cylinderSize" label="Cylinder size (for example, 6 kg or 13 kg)" placeholder="13 kg" required maxLength={60} /><Field className="wide" name="quantity" label="Quantity" type="number" min="1" max="20" step="1" defaultValue="1" required /><label className="wide">Additional details (optional)<textarea name="notes" rows={3} maxLength={500} placeholder="Delivery area or other details" /></label><p className="wide subtle">By submitting, you agree we may use these details to respond to your gas order request.</p>{error && <div className="wide muted" role="alert">{error}</div>}<div className="wide"><Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving your request…' : 'Continue to WhatsApp'}</Button></div></form></section></main>;
+}
 function WhatsAppContact({ referralCode, className = '', compact = false }: { referralCode?: string | null; className?: string; compact?: boolean }) {
   return <a className={`whatsapp-contact ${className}`} href={whatsappOrderUrl(referralCode)} target="_blank" rel="noopener noreferrer" aria-label="Chat with Uptown Gas Hub on WhatsApp">
     <FaWhatsapp aria-hidden="true" size={25} /><span>{compact ? 'Order gas' : 'Chat with us'}</span>

@@ -30,6 +30,50 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /referral-clicks:
+    post:
+      operationId: trackReferralClick
+      tags: [portal]
+      summary: Record an anonymous referral link click
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReferralClickInput"
+      responses:
+        "200":
+          description: Referral click recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+        "400":
+          description: Invalid referral code
+        "404":
+          description: Referral code is not active
+  /customer-order-requests:
+    post:
+      operationId: createCustomerOrderRequest
+      tags: [portal]
+      summary: Save a no-login gas order request attributed to a referral
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerOrderRequestInput"
+      responses:
+        "201":
+          description: Order request saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerOrderRequest"
+        "400":
+          description: Invalid order details or referral code
+        "404":
+          description: Referral code is not active
   /auth/csrf:
     get:
       operationId: getCsrfToken
@@ -373,6 +417,20 @@ paths:
                 $ref: "#/components/schemas/Refill"
         "400":
           description: Invalid refill data or unknown referral code
+  /admin/customer-order-requests:
+    get:
+      operationId: listCustomerOrderRequests
+      tags: [admin]
+      summary: List referral-linked customer order requests awaiting refill confirmation
+      responses:
+        "200":
+          description: Pending customer order requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CustomerOrderRequest"
   /admin/sales/{id}:
     patch:
       operationId: reviewRefill
@@ -768,6 +826,9 @@ components:
     RefillInput:
       type: object
       properties:
+        orderRequestId:
+          type: string
+          format: uuid
         referralCode:
           type: string
           minLength: 3
@@ -793,6 +854,63 @@ components:
           type: string
           maxLength: 1000
       required: [referralCode, customerName, litres, amountKES, refillDate]
+    ReferralClickInput:
+      type: object
+      properties:
+        referralCode:
+          type: string
+          minLength: 3
+          maxLength: 24
+      required: [referralCode]
+    CustomerOrderRequestInput:
+      type: object
+      properties:
+        referralCode:
+          type: string
+          minLength: 3
+          maxLength: 24
+        customerName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        customerPhone:
+          type: string
+          minLength: 9
+          maxLength: 20
+        cylinderSize:
+          type: string
+          minLength: 1
+          maxLength: 60
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
+        notes:
+          type: string
+          maxLength: 500
+      required: [referralCode, customerName, customerPhone, cylinderSize, quantity]
+    CustomerOrderRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        referralCode:
+          type: string
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        cylinderSize:
+          type: string
+        quantity:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, referralCode, customerName, customerPhone, cylinderSize, quantity, notes, createdAt]
     RefillReviewInput:
       type: object
       properties:

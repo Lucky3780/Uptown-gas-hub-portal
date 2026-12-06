@@ -200,6 +200,7 @@ export interface Affiliate {
 }
 
 export interface RefillInput {
+  orderRequestId?: string;
   /**
      * @minLength 3
      * @maxLength 24
@@ -222,6 +223,56 @@ export interface RefillInput {
   refillDate: string;
   /** @maxLength 1000 */
   notes?: string;
+}
+
+export interface ReferralClickInput {
+  /**
+     * @minLength 3
+     * @maxLength 24
+     */
+  referralCode: string;
+}
+
+export interface CustomerOrderRequestInput {
+  /**
+     * @minLength 3
+     * @maxLength 24
+     */
+  referralCode: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  customerName: string;
+  /**
+     * @minLength 9
+     * @maxLength 20
+     */
+  customerPhone: string;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  cylinderSize: string;
+  /**
+     * @minimum 1
+     * @maximum 20
+     */
+  quantity: number;
+  /** @maxLength 500 */
+  notes?: string;
+}
+
+export interface CustomerOrderRequest {
+  id: string;
+  referralCode: string;
+  customerName: string;
+  customerPhone: string;
+  cylinderSize: string;
+  quantity: number;
+  /** @nullable */
+  notes: string | null;
+  createdAt: string;
 }
 
 export type RefillReviewInputStatus = typeof RefillReviewInputStatus[keyof typeof RefillReviewInputStatus];

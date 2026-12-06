@@ -13,6 +13,7 @@ import {
   refillsTable,
   tiersTable,
   usersTable,
+  customerOrderRequestsTable,
 } from "@workspace/db";
 import {
   CreateRefillBody,
@@ -24,6 +25,7 @@ import {
   ListAllPayoutsResponse,
   ListAllSalesQueryParams,
   ListAllSalesResponse,
+  ListCustomerOrderRequestsResponse,
   ListTiersResponse,
   ReviewAffiliateBody,
   ReviewAffiliateParams,
@@ -308,6 +310,34 @@ router.get(
   },
 );
 
+router.get(
+  "/admin/customer-order-requests",
+  ...adminAuth,
+  async (_req, res): Promise<void> => {
+    const rows = await db
+      .select({
+        id: customerOrderRequestsTable.id,
+        referralCode: affiliatesTable.referralCode,
+        customerName: customerOrderRequestsTable.customerName,
+        customerPhone: customerOrderRequestsTable.customerPhone,
+        cylinderSize: customerOrderRequestsTable.cylinderSize,
+        quantity: customerOrderRequestsTable.quantity,
+        notes: customerOrderRequestsTable.notes,
+        createdAt: customerOrderRequestsTable.createdAt,
+      })
+      .from(customerOrderRequestsTable)
+      .innerJoin(
+        affiliatesTable,
+        eq(customerOrderRequestsTable.affiliateId, affiliatesTable.id),
+      )
+      .innerJoin(usersTable, eq(affiliatesTable.userId, usersTable.id))
+      .where(eq(customerOrderRequestsTable.status, "pending"))
+      .orderBy(desc(customerOrderRequestsTable.createdAt))
+      .limit(200);
+    res.json(ListCustomerOrderRequestsResponse.parse(rows));
+  },
+);
+
 router.post(
   "/admin/sales",
   ...adminAuth,
@@ -333,7 +363,28 @@ router.post(
       res.status(400).json({ error: "Referral code is unknown or not active." });
       return;
     }
-    const [refill] = await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
+      if (body.data.orderRequestId) {
+        const [orderRequest] = await tx
+          .select()
+          .from(customerOrderRequestsTable)
+          .where(
+            eq(customerOrderRequestsTable.id, body.data.orderRequestId),
+          )
+          .for("update")
+          .limit(1);
+        if (!orderRequest || orderRequest.status !== "pending") {
+          return {
+            conflict: "This customer order request is no longer available.",
+          } as const;
+        }
+        if (orderRequest.affiliateId !== affiliate.id) {
+          return {
+            conflict: "The order request referral does not match.",
+          } as const;
+        }
+      }
+
       const [created] = await tx
         .insert(refillsTable)
         .values({
@@ -348,6 +399,14 @@ router.post(
           status: "pending",
         })
         .returning();
+      if (body.data.orderRequestId) {
+        await tx
+          .update(customerOrderRequestsTable)
+          .set({ status: "linked", refillId: created.id })
+          .where(
+            eq(customerOrderRequestsTable.id, body.data.orderRequestId),
+          );
+      }
       await writeAudit(
         req.auth!.userId,
         "refill.created",
@@ -361,8 +420,13 @@ router.post(
         },
         tx,
       );
-      return [created];
+      return { refill: created } as const;
     });
+    if ("conflict" in result) {
+      res.status(409).json({ error: result.conflict });
+      return;
+    }
+    const refill = result.refill;
     res.status(201).json(
       CreateRefillResponse.parse({
         ...refill,
