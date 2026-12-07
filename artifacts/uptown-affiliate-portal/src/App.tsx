@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Switch, useLocation } from 'wouter';
-import { Activity, ArrowUpRight, BarChart3, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Eye, EyeOff, Gauge, Home, LogIn, LogOut, Menu, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
+import { Activity, ArrowUpRight, BarChart3, Check, ChevronLeft, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Eye, EyeOff, Gauge, Home, LogIn, LogOut, Menu, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -192,7 +192,7 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
       </aside>
     </>}
     <main className="main">
-      <div className="mobile-workspace-banner no-print"><span className="mobile-workspace-mark">UG</span><span className="mobile-workspace-name"><strong>{user.role === 'admin' ? 'OPERATIONS WORKSPACE' : 'PARTNER WORKSPACE'}</strong><small>Uptown Gas Hub · Gas at your doorstep</small></span><i aria-hidden="true" /><button ref={mobileMenuToggleRef} className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} aria-controls="portal-mobile-drawer" onClick={() => setMobileMenuOpen(true)}><Menu size={18} /><span>Workspace menu</span><ChevronDown size={16} /></button></div>
+      <div className="mobile-workspace-banner no-print"><span className="mobile-workspace-mark">UG</span><span className="mobile-workspace-name"><strong>{user.role === 'admin' ? 'OPERATIONS WORKSPACE' : 'PARTNER WORKSPACE'}</strong><small>Uptown Gas Hub · Gas at your doorstep</small></span><i aria-hidden="true" /><button ref={mobileMenuToggleRef} className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} aria-controls="portal-mobile-drawer" onClick={() => setMobileMenuOpen(true)}><Menu size={20} /></button></div>
       {children}<footer className="portal-footer">Uptown Gas Hub · Gas at your doorstep 🚀 · 0717189070</footer>
     </main>
     <div className="portal-floating-actions no-print"><HowItWorksButton /><WhatsAppContact referralCode={user.referralCode} compact /></div>
