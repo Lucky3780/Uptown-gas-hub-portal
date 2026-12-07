@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Switch, useLocation } from 'wouter';
-import { Activity, ArrowUpRight, BarChart3, Check, ChevronLeft, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Eye, EyeOff, Gauge, Home, LogIn, LogOut, Menu, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
+import { Activity, ArrowUpRight, BarChart3, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clipboard, CreditCard, Download, Eye, EyeOff, Gauge, Home, LogIn, LogOut, Menu, Plus, QrCode as QrIcon, RefreshCw, Settings, Share2, ShieldCheck, Users, Wallet, X } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -174,7 +174,6 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
     <button className="desktop-sidebar-toggle" type="button" aria-label={sidebarHidden ? 'Show navigation' : 'Hide navigation'} aria-expanded={!sidebarHidden} aria-controls="portal-sidebar" title={sidebarHidden ? 'Show navigation' : 'Hide navigation'} onClick={() => setSidebarHidden(hidden => !hidden)}>
       {sidebarHidden ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
     </button>
-    <button ref={mobileMenuToggleRef} className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} aria-controls="portal-mobile-drawer" onClick={() => setMobileMenuOpen(true)}><Menu size={21} /></button>
     {mobileMenuOpen && <>
       <button className="mobile-drawer-backdrop" type="button" aria-label="Close navigation menu" onClick={closeMobileMenu} />
       <aside ref={mobileMenuDialogRef} id="portal-mobile-drawer" className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Portal navigation">
@@ -193,7 +192,7 @@ function Shell({ user, children }: { user: PortalUser; children: React.ReactNode
       </aside>
     </>}
     <main className="main">
-      <div className="mobile-workspace-banner no-print"><span className="mobile-workspace-mark">UG</span><span><strong>{user.role === 'admin' ? 'OPERATIONS WORKSPACE' : 'PARTNER WORKSPACE'}</strong><small>Uptown Gas Hub · Gas at your doorstep</small></span><i aria-hidden="true" /></div>
+      <div className="mobile-workspace-banner no-print"><span className="mobile-workspace-mark">UG</span><span className="mobile-workspace-name"><strong>{user.role === 'admin' ? 'OPERATIONS WORKSPACE' : 'PARTNER WORKSPACE'}</strong><small>Uptown Gas Hub · Gas at your doorstep</small></span><i aria-hidden="true" /><button ref={mobileMenuToggleRef} className="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} aria-controls="portal-mobile-drawer" onClick={() => setMobileMenuOpen(true)}><Menu size={18} /><span>Workspace menu</span><ChevronDown size={16} /></button></div>
       {children}<footer className="portal-footer">Uptown Gas Hub · Gas at your doorstep 🚀 · 0717189070</footer>
     </main>
     <div className="portal-floating-actions no-print"><HowItWorksButton /><WhatsAppContact referralCode={user.referralCode} compact /></div>
@@ -555,7 +554,8 @@ function ReferralOrderForm({ code }: { code: string }) {
     const form = event.currentTarget;
     const values = new FormData(form);
     const customerName = String(values.get('customerName') || '').trim();
-    const cylinderSize = String(values.get('cylinderSize') || '').trim();
+    const gasType = String(values.get('gasType') || '').trim();
+    const cylinderSize = `${gasType} - ${String(values.get('cylinderSize') || '').trim()}`;
     const quantity = Number(values.get('quantity'));
     create.mutate(
       {
@@ -583,7 +583,7 @@ function ReferralOrderForm({ code }: { code: string }) {
       },
     );
   };
-  return <main className="home-page" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24 }}><section className="card" style={{ width: 'min(100%, 520px)' }}><div className="eyebrow">GAS ORDER · REFERRAL {code}</div><h1 className="page-title" style={{ marginTop: 10 }}>Tell us what you need</h1><p className="muted">No account or login needed. We’ll save your request, then open WhatsApp so you can confirm the order with our team.</p><form className="form-grid" onSubmit={submit}><Field className="wide" name="customerName" label="Your name" autoComplete="name" required minLength={2} maxLength={120} /><Field className="wide" name="customerPhone" label="Your mobile number" type="tel" autoComplete="tel" placeholder="0712 345 678" required minLength={9} maxLength={20} /><Field className="wide" name="cylinderSize" label="Cylinder size (for example, 6 kg or 13 kg)" placeholder="13 kg" required maxLength={60} /><Field className="wide" name="quantity" label="Quantity" type="number" min="1" max="20" step="1" defaultValue="1" required /><label className="wide">Additional details (optional)<textarea name="notes" rows={3} maxLength={500} placeholder="Delivery area or other details" /></label><p className="wide subtle">By submitting, you agree we may use these details to respond to your gas order request.</p>{error && <div className="wide muted" role="alert">{error}</div>}<div className="wide"><Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving your request…' : 'Continue to WhatsApp'}</Button></div></form></section></main>;
+  return <main className="home-page" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24 }}><section className="card" style={{ width: 'min(100%, 520px)' }}><div className="eyebrow">GAS ORDER · REFERRAL {code}</div><h1 className="page-title" style={{ marginTop: 10 }}>Tell us what you need</h1><p className="muted">No account or login needed. We’ll save your request, then open WhatsApp so you can confirm the order with our team.</p><form className="form-grid" onSubmit={submit}><Field className="wide" name="customerName" label="Your name" autoComplete="name" required minLength={2} maxLength={120} /><Field className="wide" name="customerPhone" label="Your mobile number" type="tel" autoComplete="tel" placeholder="0712 345 678" required minLength={9} maxLength={20} /><label className="wide">Gas type<input className="input" name="gasType" list="gas-type-options" placeholder="Choose or type a gas brand" required maxLength={35} /><datalist id="gas-type-options"><option value="Progas" /><option value="K gas" /><option value="Afrigas" /><option value="Hashi gas" /><option value="Total gas" /><option value="Ola gas" /><option value="Local gas" /></datalist></label><Field className="wide" name="cylinderSize" label="Cylinder size (for example, 6 kg or 13 kg)" placeholder="13 kg" required maxLength={20} /><Field className="wide" name="quantity" label="Quantity" type="number" min="1" max="20" step="1" defaultValue="1" required /><label className="wide">Additional details (optional)<textarea name="notes" rows={3} maxLength={500} placeholder="Delivery area or other details" /></label><p className="wide subtle">By submitting, you agree we may use these details to respond to your gas order request.</p>{error && <div className="wide muted" role="alert">{error}</div>}<div className="wide"><Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving your request…' : 'Continue to WhatsApp'}</Button></div></form></section></main>;
 }
 function WhatsAppContact({ referralCode, className = '', compact = false }: { referralCode?: string | null; className?: string; compact?: boolean }) {
   return <a className={`whatsapp-contact ${className}`} href={whatsappOrderUrl(referralCode)} target="_blank" rel="noopener noreferrer" aria-label="Chat with Uptown Gas Hub on WhatsApp">
